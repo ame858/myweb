@@ -1,0 +1,2153 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lusion 风格 3D 胶带透视个人主页 — Signal &amp; Pop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="24fa4b01d1edb3fc===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'ink-navy': '#1B192F',
+        'canvas-white': '#FFFFFF',
+        'acid-yellow': '#FFE600',
+        'electric-cyan': '#2EE8FF',
+        'mint-pop': '#98F5A6',
+        'hot-pink': '#FF3D9A',
+        'light-primary': '#AF1E4F',
+        'light-on-primary': '#FFEFF0',
+        'light-primary-container': '#FF7294',
+        'light-on-primary-container': '#4D001C',
+        'light-secondary': '#00656F',
+        'light-on-secondary': '#D4F9FF',
+        'light-secondary-container': '#89E9F6',
+        'light-on-secondary-container': '#00555D',
+        'light-tertiary': '#5B5972',
+        'light-on-tertiary': '#F5F0FF',
+        'light-tertiary-container': '#DBD6F5',
+        'light-on-tertiary-container': '#4C4A63',
+        'light-error': '#B31B25',
+        'light-on-error': '#FFEFEE',
+        'light-error-container': '#FB5151',
+        'light-on-error-container': '#570008',
+        'light-background': '#FFF4F6',
+        'light-on-background': '#4A2135',
+        'light-surface': '#FFF4F6',
+        'light-surface-dim': '#FFC4DC',
+        'light-surface-bright': '#FFF4F6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFECF1',
+        'light-surface-container': '#FFE0EB',
+        'light-surface-container-high': '#FFD8E6',
+        'light-surface-container-highest': '#FFD0E2',
+        'light-on-surface': '#4A2135',
+        'light-surface-variant': '#FFD0E2',
+        'light-on-surface-variant': '#7D4D62',
+        'light-outline': '#9B687E',
+        'light-outline-variant': '#D79DB5',
+        'light-inverse-surface': '#220213',
+        'light-inverse-on-surface': '#C58DA5',
+        'light-inverse-primary': '#FD5C87',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FF8AA3',
+        'dark-on-primary': '#630026',
+        'dark-primary-container': '#FF7294',
+        'dark-on-primary-container': '#4D001C',
+        'dark-secondary': '#89E9F6',
+        'dark-on-secondary': '#00555D',
+        'dark-secondary-container': '#006972',
+        'dark-on-secondary-container': '#E6FCFF',
+        'dark-tertiary': '#EAE5FF',
+        'dark-on-tertiary': '#55526C',
+        'dark-tertiary-container': '#DBD6F5',
+        'dark-on-tertiary-container': '#4C4A63',
+        'dark-error': '#FF716C',
+        'dark-on-error': '#490006',
+        'dark-error-container': '#9F0519',
+        'dark-on-error-container': '#FFA8A3',
+        'dark-background': '#220213',
+        'dark-on-background': '#FFDDE9',
+        'dark-surface': '#220213',
+        'dark-surface-dim': '#220213',
+        'dark-surface-bright': '#4F1735',
+        'dark-surface-container-lowest': '#000000',
+        'dark-surface-container-low': '#2A0419',
+        'dark-surface-container': '#330820',
+        'dark-surface-container-high': '#3C0D27',
+        'dark-surface-container-highest': '#46122E',
+        'dark-on-surface': '#FFDDE9',
+        'dark-surface-variant': '#46122E',
+        'dark-on-surface-variant': '#D59BB3',
+        'dark-outline': '#9A667D',
+        'dark-outline-variant': '#673A4F',
+        'dark-inverse-surface': '#FFF8F8',
+        'dark-inverse-on-surface': '#76475C',
+        'dark-inverse-primary': '#B32252',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Syne"', 'sans-serif'],
+        'headline': ['"Syne"', 'sans-serif'],
+        'title': ['"Overpass"', 'sans-serif'],
+        'body': ['"Overpass"', 'sans-serif'],
+        'label': ['"Overpass"', 'sans-serif'],
+        'mono': ['"Azeret Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['72px', { lineHeight: '76px', letterSpacing: '-2px', fontWeight: '800' }],
+        'display-xl-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '800' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'snap': '180ms',
+        'surface-enter': '420ms',
+        'marquee-glide': '18000ms',
+      },
+      transitionDelay: {
+        'snap': '0ms',
+        'surface-enter': '0ms',
+        'marquee-glide': '0ms',
+      },
+      transitionTimingFunction: {
+        'snap': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'marquee-glide': 'linear',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@500&amp;family=Overpass:wght@400;600;700&amp;family=Syne:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    html.lenis, html.lenis body {
+      height: auto;
+    }
+
+    .lenis.lenis-smooth {
+      scroll-behavior: auto !important;
+    }
+
+    /* Kinetic Link Roll */
+    .kinetic-roll {
+      position: relative;
+      display: inline-block;
+      overflow: hidden;
+      line-height: 1.15;
+    }
+
+    .kinetic-roll-inner {
+      position: relative;
+      display: inline-block;
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .kinetic-roll-inner::after {
+      content: attr(data-hover);
+      position: absolute;
+      left: 0;
+      top: 100%;
+      width: 100%;
+    }
+
+    .group:hover .kinetic-roll-inner,
+    .kinetic-roll:hover .kinetic-roll-inner {
+      transform: translateY(-100%);
+    }
+
+    /* Custom Lusion Cursor */
+    #lusion-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background-color: #1A34FF;
+      color: #FFFFFF;
+      pointer-events: none;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transform: translate(-50%, -50%);
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+      font-family: "Azeret Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+    }
+
+    @media (pointer: fine) {
+      #lusion-cursor {
+        display: flex;
+      }
+    }
+
+    #lusion-cursor.cursor-active {
+      width: 68px;
+      height: 68px;
+      background-color: #D9FF00;
+      color: #0A0A0D;
+    }
+
+    /* Continuous Horizontal Film-Tape Sprocket Rail */
+    .tape-sprocket-rail {
+      height: 22px;
+      background-color: #121024;
+      background-image: repeating-linear-gradient(
+        to right,
+        rgba(255, 230, 0, 0.72) 0px,
+        rgba(255, 230, 0, 0.72) 14px,
+        transparent 14px,
+        transparent 34px
+      );
+      background-size: 34px 10px;
+      background-position: 0 center;
+      background-repeat: repeat-x;
+    }
+
+    @keyframes floatHero {
+      0%, 100% { transform: translateY(0px) rotate(-2deg) scale(1); }
+      50% { transform: translateY(-10px) rotate(2deg) scale(1.03); }
+    }
+
+    @keyframes mascotSquash {
+      0% { transform: scale(1, 1) rotate(0deg); }
+      25% { transform: scale(1.18, 0.82) rotate(-6deg); }
+      55% { transform: scale(0.9, 1.12) rotate(5deg); }
+      80% { transform: scale(1.05, 0.96) rotate(-2deg); }
+      100% { transform: scale(1, 1) rotate(0deg); }
+    }
+
+    @keyframes feverShake {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1.04); }
+      25% { transform: translate3d(-4px, -4px, 0) rotate(-3deg) scale(1.07); }
+      50% { transform: translate3d(4px, 2px, 0) rotate(3deg) scale(1.05); }
+      75% { transform: translate3d(-3px, 4px, 0) rotate(-2deg) scale(1.08); }
+    }
+
+    @keyframes marqueeLeft {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+
+    @keyframes spinOrbit {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes spinOrbitFast {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(0.94); opacity: 0.75; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    @keyframes teeterWobble {
+      0%, 100% { transform: rotate(var(--wobble-a, -5deg)) translateY(0px); }
+      35% { transform: rotate(var(--wobble-b, 6deg)) translateY(-3px); }
+      70% { transform: rotate(calc(var(--wobble-a, -5deg) * 0.6)) translateY(2px); }
+    }
+
+    .teeter-letter {
+      transform-origin: bottom center;
+      animation: teeterWobble var(--wobble-dur, 2.2s) ease-in-out infinite;
+      will-change: transform, opacity;
+      transition: opacity 180ms ease;
+    }
+
+    .teeter-letter:hover {
+      animation-duration: 0.35s;
+    }
+
+    .teeter-letter.is-dropped {
+      opacity: 0.14;
+      animation: none;
+      pointer-events: none;
+    }
+
+    .animate-float-hero {
+      animation: floatHero 4.2s ease-in-out infinite;
+    }
+
+    .animate-mascot-squash {
+      animation: mascotSquash 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .animate-fever-shake {
+      animation: feverShake 480ms ease-in-out infinite;
+    }
+
+    .animate-marquee-left {
+      display: flex;
+      width: max-content;
+      animation: marqueeLeft 12s linear infinite;
+    }
+
+    .animate-spin-orbit {
+      animation: spinOrbit 16s linear infinite;
+    }
+
+    .animate-spin-orbit-fast {
+      animation: spinOrbitFast 3.6s linear infinite;
+    }
+
+    .animate-pulse-ring {
+      animation: pulseRing 2.4s ease-in-out infinite;
+    }
+
+    .intro-display {
+      font-size: clamp(1.85rem, 5.4vw, 5.15rem);
+      line-height: 0.92;
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+    }
+
+    .split-char {
+      display: inline-block;
+      will-change: transform;
+    }
+
+    .tape-reel-stage {
+      perspective: 1100px;
+      perspective-origin: 50% 50%;
+      transform-style: preserve-3d;
+    }
+
+    .lusion-warp-cell {
+      will-change: transform;
+      transform-style: preserve-3d;
+    }
+
+    .lusion-card {
+      will-change: transform;
+    }
+
+    .lusion-webgl-target {
+      transition: opacity 220ms ease;
+    }
+
+    .lusion-webgl-target.webgl-synced {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-float-hero,
+      .animate-mascot-squash,
+      .animate-fever-shake,
+      .animate-marquee-left,
+      .animate-spin-orbit,
+      .animate-spin-orbit-fast,
+      .animate-pulse-ring {
+        animation: none !important;
+      }
+      .split-char,
+      .lusion-warp-cell,
+      .lusion-card {
+        transform: none !important;
+      }
+      .lusion-webgl-target.webgl-synced {
+        opacity: 1 !important;
+      }
+      .ribbon-webgl-active #narrative-lines-svg {
+        opacity: 0;
+      }
+      #ribbon-webgl-canvas,
+      #lusion-webgl-canvas,
+      #lusion-cursor {
+        display: none !important;
+      }
+    }
+
+    body.ribbon-webgl-active #narrative-lines-svg {
+      opacity: 0;
+      transition: opacity 250ms ease;
+    }
+
+    /* Neo-Brutalism / Electric Cobalt & Acid Volt Surface & Mechanical Tokens */
+    #page-body {
+      background-color: #F3F5FA;
+      background-image: radial-gradient(rgba(10, 10, 13, 0.18) 1.25px, transparent 1.25px);
+      background-size: 24px 24px;
+    }
+
+    .neo-card {
+      border: 3px solid #0A0A0D;
+      border-radius: 8px;
+      box-shadow: 7px 7px 0 #0A0A0D;
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .neo-card:hover {
+      transform: translate(-3px, -3px);
+      box-shadow: 10px 10px 0 #0A0A0D;
+    }
+
+    .neo-card:active {
+      transform: translate(3px, 3px);
+      box-shadow: 2px 2px 0 #0A0A0D;
+    }
+
+    .neo-btn {
+      border: 3px solid #0A0A0D;
+      box-shadow: 4px 4px 0 #0A0A0D;
+      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease;
+    }
+
+    .neo-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 #0A0A0D;
+    }
+
+    .neo-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #0A0A0D;
+    }
+
+    .neo-sticker {
+      position: absolute;
+      top: -14px;
+      right: -12px;
+      transform: rotate(8deg);
+      border: 3px solid #0A0A0D;
+      box-shadow: 4px 4px 0 #0A0A0D;
+      z-index: 30;
+    }
+  </style>
+</head>
+<body id="page-body" class="min-h-screen text-[#0A0A0D] font-body overflow-x-hidden selection:bg-[#D9FF00] selection:text-[#0A0A0D]">
+
+  <!-- 3% Opacity SVG Film Grain Overlay -->
+  <svg class="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-[0.03]" aria-hidden="true">
+    <filter id="neo-paper-noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"></feTurbulence>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#neo-paper-noise)"></rect>
+  </svg>
+
+  <!-- Three.js 3D Twisted Scroll-Driven Ribbon Background Canvas -->
+  <canvas id="ribbon-webgl-canvas" class="fixed inset-0 w-screen h-screen pointer-events-none z-0" aria-hidden="true"></canvas>
+
+  <!-- Three.js + GLSL Curved Soft-Tape WebGL Overlay -->
+  <canvas id="lusion-webgl-canvas" class="fixed inset-0 w-screen h-screen pointer-events-none z-20" aria-hidden="true"></canvas>
+
+  <!-- Custom Lusion-Style Interactive Cursor -->
+  <div id="lusion-cursor" aria-hidden="true"></div>
+
+  <!-- Minimal Top Navigation Bar -->
+  <header id="site-header" class="sticky top-0 z-40 bg-[#F3F5FA]/95 border-b-[3px] border-[#0A0A0D] transition-colors duration-300">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+      <a href="#top" class="inline-flex items-center gap-gutter-sm group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A34FF] rounded-full">
+        <span class="w-3.5 h-3.5 rounded-full bg-[#1A34FF] border-2 border-[#0A0A0D] animate-pulse-ring shrink-0"></span>
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md text-[#0A0A0D] tracking-wider whitespace-nowrap">SIGNAL // 2026</span>
+      </a>
+
+      <!-- 3-Zone Navigation -->
+      <nav aria-label="页面分区导航" class="hidden md:flex items-center gap-gutter-lg">
+        <a href="#zone-hero" data-act-link="zone-hero" class="kinetic-roll font-mono text-mono-sm text-[#0A0A0D] underline decoration-[#1A34FF] decoration-2 underline-offset-4" data-design-text-token="mono-sm">
+          <span class="kinetic-roll-inner" data-hover="01 // 3D STAGE">01 // 3D STAGE</span>
+        </a>
+        <a href="#zone-intro" data-act-link="zone-intro" class="kinetic-roll font-mono text-mono-sm text-[#0A0A0D]" data-design-text-token="mono-sm">
+          <span class="kinetic-roll-inner" data-hover="02 // ABOUT">02 // ABOUT</span>
+        </a>
+        <a href="#zone-tape" data-act-link="zone-tape" class="kinetic-roll font-mono text-mono-sm text-[#0A0A0D]" data-design-text-token="mono-sm">
+          <span class="kinetic-roll-inner" data-hover="03 // 3D TAPE">03 // 3D TAPE</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <!-- COMPONENT: chip-with-icon -->
+        <button id="shock-mode-btn" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" data-cursor-label="BOLT" type="button" class="neo-btn group inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-lg bg-[#D9FF00] text-[#0A0A0D] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A34FF]">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">bolt</span>
+          <span class="kinetic-roll font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">
+            <span class="kinetic-roll-inner" data-hover="FEVER">FEVER</span>
+          </span>
+        </button>
+
+        <!-- COMPONENT: button-primary -->
+        <a href="#zone-footer" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" data-cursor-label="GO" class="neo-btn group inline-flex items-center justify-center px-gutter-lg py-gutter-sm rounded-lg bg-[#0A0A0D] text-[#D9FF00] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A34FF]">
+          <span class="kinetic-roll font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">
+            <span class="kinetic-roll-inner" data-hover="CONTACT">CONTACT</span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="relative z-10 overflow-hidden">
+
+    <!-- Full-Page Falling Typography Layer (Spans Hero -> Intro -> Works -> Footer Bin) -->
+    <div id="falling-letters-layer" class="absolute inset-0 pointer-events-none z-30 overflow-hidden" aria-hidden="true"></div>
+
+    <!-- Full-Page Weaving Silky Satin Ribbons -->
+    <svg id="narrative-lines-svg" class="absolute inset-0 w-full h-full pointer-events-none z-0" viewBox="0 0 1440 3600" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ribbon-pink-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#1A34FF"></stop>
+          <stop offset="50%" stop-color="#D9FF00"></stop>
+          <stop offset="100%" stop-color="#1A34FF"></stop>
+        </linearGradient>
+        <linearGradient id="ribbon-cyan-grad" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#0A0A0D"></stop>
+          <stop offset="50%" stop-color="#D9FF00"></stop>
+          <stop offset="100%" stop-color="#0A0A0D"></stop>
+        </linearGradient>
+        <filter id="ribbon-shadow" x="-10%" y="-10%" width="120%" height="120%">
+          <feGaussianBlur stdDeviation="8"></feGaussianBlur>
+        </filter>
+      </defs>
+
+      <!-- Ribbon 1: Cobalt-Volt Satin Ribbon -->
+      <path class="scroll-draw-path" d="M 560 0 C 820 460, 1340 820, 1020 1460 C 700 2100, 160 2540, 720 3600" fill="none" stroke="rgba(10,10,13,0.12)" stroke-width="44" stroke-linecap="round" filter="url(#ribbon-shadow)"></path>
+      <path class="scroll-draw-path" d="M 560 0 C 820 460, 1340 820, 1020 1460 C 700 2100, 160 2540, 720 3600" fill="none" stroke="url(#ribbon-pink-grad)" stroke-width="32" stroke-linecap="round" opacity="0.65"></path>
+      <path class="scroll-draw-path" d="M 560 0 C 820 460, 1340 820, 1020 1460 C 700 2100, 160 2540, 720 3600" transform="translate(-4, -5)" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="6" stroke-linecap="round"></path>
+
+      <!-- Ribbon 2: Obsidian-Volt Satin Ribbon -->
+      <path class="scroll-draw-path" d="M 1340 0 C 1020 640, 120 1080, 480 1760 C 840 2440, 1260 2820, 720 3600" fill="none" stroke="rgba(10,10,13,0.10)" stroke-width="40" stroke-linecap="round" filter="url(#ribbon-shadow)"></path>
+      <path class="scroll-draw-path" d="M 1340 0 C 1020 640, 120 1080, 480 1760 C 840 2440, 1260 2820, 720 3600" fill="none" stroke="url(#ribbon-cyan-grad)" stroke-width="28" stroke-linecap="round" opacity="0.55"></path>
+      <path class="scroll-draw-path" d="M 1340 0 C 1020 640, 120 1080, 480 1760 C 840 2440, 1260 2820, 720 3600" transform="translate(-3, -4)" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="5" stroke-linecap="round"></path>
+    </svg>
+
+    <!-- ========================================================= -->
+    <!-- ZONE 01 — HERO: 摇摇欲坠的掉落字体堆 (Teetering Type Stack) -->
+    <!-- ========================================================= -->
+    <section id="zone-hero" aria-label="第一页：摇摇欲坠的掉落字体舞台" class="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-gutter-lg pb-section flex flex-col gap-gutter-lg">
+
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+        <div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D] block mb-gutter-xs">01 // GRAVITY TYPE STACK</span>
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-xl" class="font-headline text-display-xl-mobile md:text-display-xl text-[#0A0A0D] tracking-tight leading-none">
+            SIGNAL IN FALL.
+          </h1>
+        </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-[#0A0A0D] max-w-xs text-balance">
+          点击字母或向下滑动，摇摇欲坠的字体将沿两侧轨道滑落并收进底部收集框。
+        </p>
+      </div>
+
+      <!-- Precarious Teetering Typography Stage -->
+      <div id="teeter-stage" data-cursor-label="SHAKE" class="neo-card relative w-full min-h-[460px] md:min-h-[540px] bg-[#FFFFFF] overflow-hidden flex flex-col justify-between p-gutter-md md:p-gutter-xl">
+        <!-- Top Telemetry & Drop All Controls -->
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-gutter-sm">
+          <span id="stack-remaining-badge" data-design-text-token="mono-sm" class="px-gutter-md py-gutter-xs rounded-lg border-[3px] border-[#0A0A0D] bg-[#0A0A0D] text-[#D9FF00] font-mono text-mono-sm">STACK // 12 LEFT</span>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="drop-all-btn" data-cursor-label="DROP!" type="button" class="neo-btn px-gutter-md py-gutter-xs rounded-lg bg-[#D9FF00] text-[#0A0A0D] font-mono text-mono-sm cursor-pointer whitespace-nowrap" data-design-text-token="mono-sm">
+              DROP ALL ↓
+            </button>
+          </div>
+        </div>
+
+        <!-- Precariously Balanced Letter Blocks (2 Tilted Shelves, Cobalt / Volt / Obsidian) -->
+        <div class="relative z-10 my-auto py-gutter-lg flex flex-col items-center justify-center gap-gutter-lg">
+
+          <!-- Shelf 1 (Tilted Left -2.5deg) -->
+          <div class="relative flex flex-wrap items-end justify-center gap-gutter-sm md:gap-gutter-md -rotate-2 pb-gutter-sm border-b-4 border-[#0A0A0D]">
+            <button type="button" data-drop-letter="S" data-drop-color="bg-[#0A0A0D] text-[#D9FF00] border-[3px] border-[#0A0A0D]" style="--wobble-a:-7deg;--wobble-b:5deg;--wobble-dur:1.9s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#0A0A0D] text-[#D9FF00] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">S</button>
+            <button type="button" data-drop-letter="I" data-drop-color="bg-[#1A34FF] text-[#FFFFFF] border-[3px] border-[#0A0A0D]" style="--wobble-a:6deg;--wobble-b:-4deg;--wobble-dur:2.3s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#1A34FF] text-[#FFFFFF] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">I</button>
+            <button type="button" data-drop-letter="G" data-drop-color="bg-[#D9FF00] text-[#0A0A0D] border-[3px] border-[#0A0A0D]" style="--wobble-a:-5deg;--wobble-b:7deg;--wobble-dur:1.7s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#D9FF00] text-[#0A0A0D] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">G</button>
+            <button type="button" data-drop-letter="N" data-drop-color="bg-[#F3F5FA] text-[#0A0A0D] border-[3px] border-[#0A0A0D]" style="--wobble-a:5deg;--wobble-b:-6deg;--wobble-dur:2.1s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#F3F5FA] text-[#0A0A0D] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">N</button>
+            <button type="button" data-drop-letter="A" data-drop-color="bg-[#FFFFFF] text-[#0A0A0D] border-[3px] border-[#0A0A0D]" style="--wobble-a:-8deg;--wobble-b:4deg;--wobble-dur:1.8s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#FFFFFF] text-[#0A0A0D] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">A</button>
+            <button type="button" data-drop-letter="L" data-drop-color="bg-[#0A0A0D] text-[#FFFFFF] border-[3px] border-[#0A0A0D]" style="--wobble-a:7deg;--wobble-b:-5deg;--wobble-dur:2.4s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#0A0A0D] text-[#FFFFFF] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">L</button>
+          </div>
+
+          <!-- Shelf 2 (Tilted Right +2deg) -->
+          <div class="relative flex flex-wrap items-end justify-center gap-gutter-sm md:gap-gutter-md rotate-2 pb-gutter-sm border-b-4 border-[#0A0A0D]">
+            <button type="button" data-drop-letter="P" data-drop-color="bg-[#D9FF00] text-[#0A0A0D] border-[3px] border-[#0A0A0D]" style="--wobble-a:6deg;--wobble-b:-7deg;--wobble-dur:2.0s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#D9FF00] text-[#0A0A0D] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">P</button>
+            <button type="button" data-drop-letter="O" data-drop-color="bg-[#0A0A0D] text-[#D9FF00] border-[3px] border-[#0A0A0D]" style="--wobble-a:-6deg;--wobble-b:8deg;--wobble-dur:1.6s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#0A0A0D] text-[#D9FF00] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">O</button>
+            <button type="button" data-drop-letter="P" data-drop-color="bg-[#1A34FF] text-[#FFFFFF] border-[3px] border-[#0A0A0D]" style="--wobble-a:8deg;--wobble-b:-4deg;--wobble-dur:2.2s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#1A34FF] text-[#FFFFFF] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">P</button>
+            <button type="button" data-drop-letter="2" data-drop-color="bg-[#FFFFFF] text-[#0A0A0D] border-[3px] border-[#0A0A0D]" style="--wobble-a:-5deg;--wobble-b:6deg;--wobble-dur:1.95s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#FFFFFF] text-[#0A0A0D] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">2</button>
+            <button type="button" data-drop-letter="6" data-drop-color="bg-[#D9FF00] text-[#0A0A0D] border-[3px] border-[#0A0A0D]" style="--wobble-a:7deg;--wobble-b:-6deg;--wobble-dur:2.15s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#D9FF00] text-[#0A0A0D] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">6</button>
+            <button type="button" data-drop-letter="!" data-drop-color="bg-[#1A34FF] text-[#D9FF00] border-[3px] border-[#0A0A0D]" style="--wobble-a:-9deg;--wobble-b:7deg;--wobble-dur:1.5s;" class="teeter-letter neo-btn w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg bg-[#1A34FF] text-[#D9FF00] font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center cursor-pointer">!</button>
+          </div>
+
+        </div>
+
+        <!-- Bottom Bar with Compact Interactive Cat Mascot Trigger -->
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <button id="mascot-poke-btn" data-cursor-label="POKE" type="button" aria-label="戳一戳猫咪震落字体" class="neo-btn w-14 h-14 rounded-full bg-[#FFFFFF] flex items-center justify-center p-1 cursor-pointer">
+              <img id="mascot-img" src="https://lh3.googleusercontent.com/aida/ALJJyrDViT1Z2DF11H01iZXwxkYFUIKo2ZqIRYUT2gt-90ZDMKPZtbAi8jtf5NZ4Hiye61_7NLBK4K9PSokE5_6QaJodAoBWNeiO3mWmlLjGEnO0ZdQmbRE-U9_MKvhp73KkY7IqJoWib2_edRuLMaXULkDpWwQeXfRTRxevDfQUo2AZ9pCBTP64o2yZQamXZ-QI6W2nwyBLJouoclpPkKQsah4isYj_zWTjlk7A3d_U0qH0l9Kay1bByspR1Q" alt="波普耳机猫咪，点击震落字体" class="w-full h-full object-contain animate-float-hero pointer-events-none" data-stitch-original-src="972c61dcd62445a5===../../uploads/b2ddf1d8-a00f-4779-835a-ec9f94fcd39f-7f2af0.png">
+            </button>
+            <span id="mascot-state-badge" data-design-text-token="mono-sm" class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full border-[3px] border-[#0A0A0D] bg-[#D9FF00] text-[#0A0A0D] font-mono text-mono-sm">POKE CAT TO SHAKE</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]">SCROLL DOWN TO CATCH ↓</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-gutter-md pt-gutter-xs select-none">
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md text-[#0A0A0D]">+</span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D] tracking-widest">SCROLL TO MEET THE CREATOR</span>
+        <span data-design-text-token="mono-md" class="font-mono text-mono-md text-[#0A0A0D]">+</span>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ZONE 02 — INTRO: 大字体冲击页 + 右侧小屏起点 + 个人介绍      -->
+    <!-- ========================================================= -->
+    <section id="zone-intro" aria-label="第二页：大字体冲击与个人介绍" class="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-section flex flex-col gap-gutter-xl">
+
+      <div class="flex items-center justify-between gap-gutter-md">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]">02 // WHO AM I</span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]">CREATIVE TECHNOLOGIST · 2026</span>
+      </div>
+
+      <!-- Giant Impact Typography + Sidecar Mini-Screen -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-center">
+        <div id="intro-display-group" class="md:col-span-8 min-w-0 flex flex-col gap-gutter-sm will-change-transform transition-opacity duration-200">
+          <h2 class="intro-display velocity-skew font-headline font-extrabold text-[#0A0A0D] uppercase select-none" data-split-chars="DESIGN">
+            DESIGN
+          </h2>
+          <p class="intro-display velocity-skew font-headline font-extrabold text-[#1A34FF] uppercase select-none md:pl-16" data-split-chars="WITH">
+            WITH
+          </p>
+          <p class="intro-display velocity-skew font-headline font-extrabold text-[#0A0A0D] uppercase select-none" data-split-chars="ATTITUDE">
+            ATTITUDE
+          </p>
+        </div>
+
+        <!-- Sidecar Origin Slot Beside Giant Display Type (Hides as Silk Peels Out) -->
+        <div class="md:col-span-4 flex flex-col gap-gutter-xs">
+          <div id="silk-peel-slot" class="neo-card w-full aspect-video bg-[#0A0A0D] overflow-hidden relative transition-opacity duration-200">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDcYRvxUrPNH6sOZTXYbdndtwkd6qfNUc7vkJbHAwkQhDw_1qrV9M7RDqqKGwhvIkueqyP_cdNfwtpS_PbsfWAlRlc3maTKir1wZemTGfeUI7msevohxeq1ghjefwIgWcZqOmQlisZiG_4Z-2mZ7zLkfRi07w9eGG7yeg9GJvRRg7gYL72vLZWAfMM9ctfHJ7PXIK1oh9VpbMBiFUaZEiKxBbFgTWR9cigaQSIVJWYVmFlCzrK304zBqA" alt="丝绸转场起点预览" class="w-full h-full object-cover" data-stitch-original-src="69542595c25cbb71===../../images/silk_reel_poster.jpg">
+            <div id="silk-slot-chrome" class="absolute top-0 inset-x-0 px-3 py-1.5 bg-[#1A34FF] border-b-[3px] border-[#0A0A0D] flex items-center justify-between">
+              <span class="font-mono text-[10px] text-[#FFFFFF] tracking-wider">FEATURED REEL // SILK</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#D9FF00] border border-[#0A0A0D]"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Small-Type Personal Bio Grid -->
+      <div id="intro-bio-group" class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg pt-gutter-lg border-t-[3px] border-[#0A0A0D]/20 transition-opacity duration-200">
+        <div class="md:col-span-5">
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-[#0A0A0D] text-balance">
+            一名热衷于强动效、3D 实时交互与实验排版的数字创作者。我不做千篇一律的模板网页，只做让人停下来滑动的视觉现场。
+          </p>
+        </div>
+        <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#1A34FF]">01 // FOCUS</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-[#0A0A0D]">WebGL / GSAP 动效叙事与实验性界面设计。</p>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]">02 // STYLE</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-[#0A0A0D]">克制印刷网格、大字报张力与丝滑物理惯性。</p>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]">03 // STATUS</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-[#0A0A0D]">频率在线，欢迎往下滑进我的作品展区。</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SILK PEEL STAGE: 220vh Sticky 3D 丝绸抽离铺满大屏 (94vw×86vh) -->
+    <!-- ========================================================= -->
+    <section id="zone-silk-stage" aria-label="丝绸抽离大框展示页" class="relative z-10 w-full min-h-[220vh]">
+      <div class="sticky top-0 h-screen w-full flex flex-col items-center justify-center px-[3vw]">
+        <div id="silk-peel-hero" data-cursor-label="SILK" class="neo-card relative w-[94vw] h-[86vh] max-w-[1440px] bg-[#0A0A0D] overflow-hidden flex flex-col">
+          <div id="silk-card-chrome" class="relative z-20 px-gutter-lg py-gutter-sm bg-[#1A34FF] border-b-[3px] border-[#0A0A0D] flex items-center justify-between gap-gutter-sm transition-opacity duration-200">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#FFFFFF]">FEATURED REEL // FLUID MOTION REEL</span>
+            <span class="w-3 h-3 rounded-full bg-[#D9FF00] border-2 border-[#0A0A0D]" aria-hidden="true"></span>
+          </div>
+          <div class="relative flex-1 w-full h-full bg-[#0A0A0D] overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDcYRvxUrPNH6sOZTXYbdndtwkd6qfNUc7vkJbHAwkQhDw_1qrV9M7RDqqKGwhvIkueqyP_cdNfwtpS_PbsfWAlRlc3maTKir1wZemTGfeUI7msevohxeq1ghjefwIgWcZqOmQlisZiG_4Z-2mZ7zLkfRi07w9eGG7yeg9GJvRRg7gYL72vLZWAfMM9ctfHJ7PXIK1oh9VpbMBiFUaZEiKxBbFgTWR9cigaQSIVJWYVmFlCzrK304zBqA" alt="丝绸抽离展开全出血主视觉" class="w-full h-full object-cover" data-stitch-original-src="69542595c25cbb71===../../images/silk_reel_poster.jpg">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ZONE 03 — NEO-BRUTALIST 2-COLUMN STAGGERED EXHIBITION      -->
+    <!-- ========================================================= -->
+    <section id="zone-tape" aria-label="第三页：双栏强阻尼作品展览区" class="relative z-10 w-full text-[#0A0A0D] py-section overflow-hidden border-y-[3px] border-[#0A0A0D] bg-[#E8ECF5]/85">
+
+      <!-- Zone 03 Header + Live Depth Telemetry -->
+      <div class="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pb-gutter-xl flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+        <div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D] block mb-gutter-xs">03 // DUAL-COLUMN KINETIC GALLERY</span>
+          <h2 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-[#0A0A0D] leading-none">
+            SELECTED WORKS.
+          </h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span id="tape-velocity-badge" data-design-text-token="mono-sm" class="neo-btn px-gutter-md py-gutter-xs rounded-lg bg-[#0A0A0D] text-[#D9FF00] font-mono text-mono-sm">DEPTH WARP // 0%</span>
+        </div>
+      </div>
+
+      <!-- Counter-Scrolling Kinetic Marquee (Hard Neo-Brutalist Rail) -->
+      <div class="relative z-10 py-gutter-sm mb-section overflow-hidden border-y-[3px] border-[#0A0A0D] bg-[#FFFFFF]">
+        <div class="animate-marquee-left items-center gap-gutter-xl">
+          <div class="flex items-center gap-gutter-xl shrink-0 pr-gutter-xl">
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#1A34FF]">FAST SCROLL = CONCAVE 3D DEPTH</span>
+            <span class="material-symbols-outlined text-[#0A0A0D] text-headline-md" aria-hidden="true">deployed_code</span>
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#0A0A0D]">SLOW SCROLL = DAMPED ALTERNATING REVEAL</span>
+            <span class="material-symbols-outlined text-[#1A34FF] text-headline-md" aria-hidden="true">bolt</span>
+          </div>
+          <div class="flex items-center gap-gutter-xl shrink-0 pr-gutter-xl" aria-hidden="true">
+            <span class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#1A34FF]">FAST SCROLL = CONCAVE 3D DEPTH</span>
+            <span class="material-symbols-outlined text-[#0A0A0D] text-headline-md">deployed_code</span>
+            <span class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#0A0A0D]">SLOW SCROLL = DAMPED ALTERNATING REVEAL</span>
+            <span class="material-symbols-outlined text-[#1A34FF] text-headline-md">bolt</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical 2-Column Staggered 3D Perspective Exhibition Grid (6 Frames, All Dark #0A0A0D Full-Bleed) -->
+      <div id="lusion-gallery-stage" class="tape-reel-stage relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+
+          <!-- WORK 01 (Left Col — Motion Set A) -->
+          <div class="lusion-warp-cell relative" data-lusion-index="01">
+            <article data-lusion-motion="a" data-cursor-label="VIEW 01" class="neo-card lusion-card isolate relative w-full bg-[#FFFFFF] overflow-hidden flex flex-col group">
+              <div class="w-full h-full rounded-[5px] overflow-hidden flex flex-col">
+                <div class="relative z-20 px-gutter-lg py-gutter-sm bg-[#D9FF00] border-b-[3px] border-[#0A0A0D] flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]">01 // KINETIC WAVE</span>
+                  <span class="w-3 h-3 rounded-full bg-[#0A0A0D]" aria-hidden="true"></span>
+                </div>
+                <div class="relative z-20 px-gutter-lg py-gutter-md bg-[#FFFFFF] border-b-[3px] border-[#0A0A0D]">
+                  <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#0A0A0D]">SONIC SCULPTURE</h3>
+                </div>
+                <div class="lusion-webgl-target relative z-10 w-full h-72 md:h-[360px] bg-[#0A0A0D] overflow-hidden" data-webgl-kind="cover" data-webgl-bg="#0A0A0D">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCTX_eGz0Yo04qN7M36P6DTZvq1lVehxjoYSaW7depPWmvDlJPkb0BJ5wNBiITOAtmlvs7mrJarFRyIdnYFdg2quib0NsI3ZkkQ4Z27O_0j2nptijcxD1NoZ75KlerjbEoCfgDBI4xsbuYD7Bjx22RYmeNSPbXIi0f3kBSs8vPHYoYy0nn4GHTPAndCN0BTemb8WApBPAS6vQ9-i6Na-7NdL7AFBEysyB8pbHrGhLS5a6-fsnjRnpYMbEuRfKUi" alt="01 声波雕塑作品" class="lusion-inner-img w-full h-full object-cover" data-stitch-original-src="a382419d2e3ef06e===../../images/sonic_sculpture_full.jpg">
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- WORK 02 (Right Col Staggered 48px — Motion Set B) -->
+          <div class="lusion-warp-cell relative md:mt-12" data-lusion-index="02">
+            <span class="neo-sticker px-3 py-1.5 rounded-full bg-[#D9FF00] text-[#0A0A0D] font-mono text-mono-sm pointer-events-none select-none" data-design-text-token="mono-sm">POKE!</span>
+            <article data-lusion-motion="b" data-cursor-label="VIEW 02" class="neo-card lusion-card isolate relative w-full bg-[#FFFFFF] overflow-hidden flex flex-col group">
+              <div class="w-full h-full rounded-[5px] overflow-hidden flex flex-col">
+                <div class="relative z-20 px-gutter-lg py-gutter-sm bg-[#1A34FF] border-b-[3px] border-[#0A0A0D] flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#FFFFFF]">02 // MASCOT LAB</span>
+                  <span class="w-3 h-3 rounded-full bg-[#D9FF00] border-2 border-[#0A0A0D]" aria-hidden="true"></span>
+                </div>
+                <div class="relative z-20 px-gutter-lg py-gutter-md bg-[#FFFFFF] border-b-[3px] border-[#0A0A0D]">
+                  <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#0A0A0D]">POKE REACTION</h3>
+                </div>
+                <div class="lusion-webgl-target relative z-10 w-full h-72 md:h-[360px] bg-[#0A0A0D] overflow-hidden" data-webgl-kind="cover" data-webgl-bg="#0A0A0D">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBRO-jyng0g6yeiBISy1cUfW2sJKvtFGW5EUNhDOHeOiaaYNyVs3ui7yBRFFYJeBzzB0Liqzc6EZ-jLkpRQVvFX6MeaC9W6nYAro4xPv-_Bo2Dw_XDloP_53jvBNJ8rNt-q9FbZ5KGVXeBzLZxGfBwQSnEaNFfKuXhSCNdZuXs2y0OCrXtIF8bKNKsSH32OE_UztaDkxIbwNWz5O9YaVvzqLzj5EwZO9HJM_ZaxwbzSXPnC6O7eBKmmBn5CNQ" alt="02 波普猫咪差分角色" class="lusion-inner-img w-full h-full object-cover" data-stitch-original-src="40e4f75f229eced1===../../images/poke_reaction_full.jpg">
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- WORK 03 (Left Col — Motion Set A) -->
+          <div class="lusion-warp-cell relative" data-lusion-index="03">
+            <article data-lusion-motion="a" data-cursor-label="VIEW 03" class="neo-card lusion-card isolate relative w-full bg-[#FFFFFF] overflow-hidden flex flex-col group">
+              <div class="w-full h-full rounded-[5px] overflow-hidden flex flex-col">
+                <div class="relative z-20 px-gutter-lg py-gutter-sm bg-[#0A0A0D] border-b-[3px] border-[#0A0A0D] flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#D9FF00]">03 // HYPER AUDIO</span>
+                  <span class="w-3 h-3 rounded-full bg-[#1A34FF] border-2 border-[#FFFFFF]" aria-hidden="true"></span>
+                </div>
+                <div class="relative z-20 px-gutter-lg py-gutter-md bg-[#FFFFFF] border-b-[3px] border-[#0A0A0D]">
+                  <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#0A0A0D]">RETRO FREQUENCY</h3>
+                </div>
+                <div class="lusion-webgl-target relative z-10 w-full h-72 md:h-[360px] bg-[#0A0A0D] overflow-hidden" data-webgl-kind="cover" data-webgl-bg="#0A0A0D">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYIxyTe663KUcaDmBlKmIAwx0cf5Pha41eTwkbdoQ52q9C3djUos5FZwkixDMJ4vizzP-hCL5uWUqQ41dlnYENwaHOE8jWDcW9BOE92GJg3PtlX7lxujyxntuP2hcxW0cKxpib4jvz29bvvxfnbODiy9hCajmTR3TCWd27JxYqnu0rdFdkqEc60OBo6AfxlFDWRqCIJW-Klk0fTOqY9A-sBGNStG4SQ89o_REnsLerB4mm7oi3w3oGX9RZyVwQ" alt="03 复古未来音频视觉" class="lusion-inner-img w-full h-full object-cover" data-stitch-original-src="f7a53e1e253beb37===../../images/retro_frequency_full.jpg">
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- WORK 04 (Right Col Staggered 48px — Motion Set B) -->
+          <div class="lusion-warp-cell relative md:mt-12" data-lusion-index="04">
+            <span class="neo-sticker px-3 py-1.5 rounded-full bg-[#D9FF00] text-[#0A0A0D] font-mono text-mono-sm pointer-events-none select-none" data-design-text-token="mono-sm">LIVE</span>
+            <article data-lusion-motion="b" data-cursor-label="VIEW 04" class="neo-card lusion-card isolate relative w-full bg-[#FFFFFF] overflow-hidden flex flex-col group">
+              <div class="w-full h-full rounded-[5px] overflow-hidden flex flex-col">
+                <div class="relative z-20 px-gutter-lg py-gutter-sm bg-[#D9FF00] border-b-[3px] border-[#0A0A0D] flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]">04 // SIGNAL PRISM</span>
+                  <span class="w-3 h-3 rounded-full bg-[#1A34FF] border-2 border-[#0A0A0D]" aria-hidden="true"></span>
+                </div>
+                <div class="relative z-20 px-gutter-lg py-gutter-md bg-[#FFFFFF] border-b-[3px] border-[#0A0A0D]">
+                  <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#0A0A0D]">PRISM COLLAGE</h3>
+                </div>
+                <div class="lusion-webgl-target relative z-10 w-full h-72 md:h-[360px] bg-[#0A0A0D] overflow-hidden" data-webgl-kind="cover" data-webgl-bg="#0A0A0D">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrACRhVHSduIf0ClH5r185ZGbzjZIuIRmpFai4WswPvUzK4jA0NLNcvo6dt0fXv5zTMB9iDS5XSS04VPA4bWdSlhamIYP-TkhFLLcab-4jhrjQg_U-uEg6M06nDzoboZJUwD7PstW3jlVqhJbniRSY2vWJQH7KHy-X3ToaFC7Rl86mbPpnFEUAHLKwko4VWU4oFG4jKdZE3U7uc83V1JqloYtkC3LtcEjMrVn8Q4XwrGTMVdhrGlXiXBvu0" alt="04 信号棱镜实验视觉" class="lusion-inner-img w-full h-full object-cover" data-stitch-original-src="a34c680ac64bf4de===../../images/signal_prism_art.jpg">
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- WORK 05 (Left Col Placeholder — Motion Set A) -->
+          <div class="lusion-warp-cell relative" data-lusion-index="05">
+            <article data-lusion-motion="a" data-cursor-label="VIEW 05" class="neo-card lusion-card isolate relative w-full bg-[#FFFFFF] overflow-hidden flex flex-col group">
+              <div class="w-full h-full rounded-[5px] overflow-hidden flex flex-col">
+                <div class="relative z-20 px-gutter-lg py-gutter-sm bg-[#1A34FF] border-b-[3px] border-[#0A0A0D] flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#FFFFFF]">05 // MOTION STUDY</span>
+                  <span class="w-3 h-3 rounded-full bg-[#D9FF00] border-2 border-[#0A0A0D]" aria-hidden="true"></span>
+                </div>
+                <div class="relative z-20 px-gutter-lg py-gutter-md bg-[#FFFFFF] border-b-[3px] border-[#0A0A0D]">
+                  <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#0A0A0D]">FLUID DAMPING</h3>
+                </div>
+                <div class="lusion-webgl-target relative z-10 w-full h-72 md:h-[360px] bg-[#0A0A0D] flex items-center justify-center p-gutter-xl text-center overflow-hidden" data-webgl-kind="poster" data-webgl-bg="#0A0A0D" data-webgl-num="05" data-webgl-sub>
+                  <span class="lusion-inner-img font-headline text-display-xl text-[#D9FF00] select-none">05</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- WORK 06 (Right Col Staggered 48px Placeholder — Motion Set B) -->
+          <div class="lusion-warp-cell relative md:mt-12" data-lusion-index="06">
+            <article data-lusion-motion="b" data-cursor-label="VIEW 06" class="neo-card lusion-card isolate relative w-full bg-[#FFFFFF] overflow-hidden flex flex-col group">
+              <div class="w-full h-full rounded-[5px] overflow-hidden flex flex-col">
+                <div class="relative z-20 px-gutter-lg py-gutter-sm bg-[#0A0A0D] border-b-[3px] border-[#0A0A0D] flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#D9FF00]">06 // TYPE SYSTEM</span>
+                  <span class="w-3 h-3 rounded-full bg-[#1A34FF] border-2 border-[#FFFFFF]" aria-hidden="true"></span>
+                </div>
+                <div class="relative z-20 px-gutter-lg py-gutter-md bg-[#FFFFFF] border-b-[3px] border-[#0A0A0D]">
+                  <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-[#0A0A0D]">KINETIC GRID</h3>
+                </div>
+                <div class="lusion-webgl-target relative z-10 w-full h-72 md:h-[360px] bg-[#0A0A0D] flex items-center justify-center p-gutter-xl text-center overflow-hidden" data-webgl-kind="poster" data-webgl-bg="#0A0A0D" data-webgl-num="06" data-webgl-sub>
+                  <span class="lusion-inner-img font-headline text-display-xl text-[#FFFFFF] select-none">06</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- FOOTER / ECHO + GRAVITY COLLECTOR TRAY -->
+    <section id="zone-footer" aria-label="页尾掉落字体收集框与返回顶部" class="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-section pb-section flex flex-col items-center text-center gap-gutter-xl">
+
+      <!-- Bottom Collector Tray (Obsidian Banner Accented with #D9FF00 and #1A34FF) -->
+      <div id="footer-collector-tray" class="neo-card w-full bg-[#0A0A0D] p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md text-left overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-b-[3px] border-[#FFFFFF]/20 pb-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-3 h-3 rounded-full bg-[#D9FF00] border-2 border-[#FFFFFF] animate-pulse-ring"></span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#FFFFFF]">GRAVITY CATCHER // BOTTOM BIN</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span id="collector-count-badge" data-design-text-token="mono-sm" class="px-gutter-md py-gutter-xs rounded-lg border-[3px] border-[#1A34FF] bg-[#1A34FF] text-[#FFFFFF] font-mono text-mono-sm">COLLECTED // 0 / 12</span>
+            <button id="reset-stack-btn" data-cursor-label="RESET" type="button" class="neo-btn px-gutter-md py-gutter-xs rounded-lg bg-[#D9FF00] text-[#0A0A0D] font-mono text-mono-sm cursor-pointer whitespace-nowrap" data-design-text-token="mono-sm">
+              RESET STACK ↑
+            </button>
+          </div>
+        </div>
+
+        <!-- Pile Area Where Falling Letters Land -->
+        <div id="collector-bin" class="min-h-[128px] w-full rounded-lg bg-[#F3F5FA] border-[3px] border-dashed border-[#1A34FF] p-gutter-md flex flex-wrap items-end justify-center gap-gutter-sm">
+          <span id="collector-empty-hint" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]/80 self-center">
+            向上点击字母或向下滑动，掉落的字体会收集在这里…
+          </span>
+        </div>
+      </div>
+
+      <a href="#top" data-cursor-label="TOP" class="group flex flex-col items-center gap-gutter-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A34FF] rounded-xl p-gutter-md">
+        <div class="neo-btn w-24 h-24 rounded-full bg-[#0A0A0D] flex items-center justify-center">
+          <span class="material-symbols-outlined text-display-lg text-[#D9FF00]" aria-hidden="true">arrow_upward</span>
+        </div>
+        <span data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-[#0A0A0D] group-hover:text-[#1A34FF] transition-colors">BACK TO TOP</span>
+      </a>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-lg w-full pt-gutter-lg text-left">
+        <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]">01 // GRAVITY STACK.<br>TEETERING + FALLING TYPE.</p>
+        <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#1A34FF]">02 // IMPACT BIO.<br>BIG TYPE + MICRO STORY.</p>
+        <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-[#0A0A0D]">03 // LUSION GRID.<br>ALTERNATING + CONCAVE DEPTH.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <script data-stitch-original-script="972c61dcd62445a5===../../uploads/b2ddf1d8-a00f-4779-835a-ec9f94fcd39f-7f2af0.png|||08fc15639ef38d4e===../../uploads/ad52f8e1-2b3d-40cf-a8a8-91337d7947c3-72c732.png|||ccedd9e7291fa672===../../uploads/43b053f1-d385-44f2-ada1-2a951f85b1f4-b38e47.png">
+    (function () {
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // 1. Split display words into per-character elastic spans
+      document.querySelectorAll('[data-split-chars]').forEach((el) => {
+        const text = (el.getAttribute('data-split-chars') || el.textContent || '').trim();
+        el.innerHTML = '';
+        for (let i = 0; i < text.length; i++) {
+          const span = document.createElement('span');
+          span.className = 'split-char';
+          span.textContent = text[i];
+          el.appendChild(span);
+        }
+      });
+
+      // 2. Custom Lusion Cursor (GSAP quickTo)
+      const cursorEl = document.getElementById('lusion-cursor');
+      if (cursorEl && !prefersReducedMotion && typeof gsap !== 'undefined' && window.matchMedia('(pointer: fine)').matches) {
+        const xTo = gsap.quickTo(cursorEl, 'x', { duration: 0.22, ease: 'power3.out' });
+        const yTo = gsap.quickTo(cursorEl, 'y', { duration: 0.22, ease: 'power3.out' });
+
+        window.addEventListener('mousemove', function (e) {
+          xTo(e.clientX);
+          yTo(e.clientY);
+        });
+
+        document.querySelectorAll('[data-cursor-label]').forEach((target) => {
+          target.addEventListener('mouseenter', function () {
+            cursorEl.textContent = target.getAttribute('data-cursor-label') || '';
+            cursorEl.classList.add('cursor-active');
+          });
+          target.addEventListener('mouseleave', function () {
+            cursorEl.textContent = '';
+            cursorEl.classList.remove('cursor-active');
+          });
+        });
+      }
+
+      // 3. 3-State Cat Mascot Combo State Machine
+      const mascotBtn = document.getElementById('mascot-poke-btn');
+      const mascotImg = document.getElementById('mascot-img');
+      const mascotOrbit = document.getElementById('mascot-orbit-svg');
+      const stateBadge = document.getElementById('mascot-state-badge');
+      const comboBadge = document.getElementById('mascot-combo-badge');
+      const shockBtn = document.getElementById('shock-mode-btn');
+      const stateTriggers = document.querySelectorAll('[data-state-trigger]');
+
+      const MASCOT_STATES = {
+        idle: {
+          src: 'https://lh3.googleusercontent.com/aida/ALJJyrDViT1Z2DF11H01iZXwxkYFUIKo2ZqIRYUT2gt-90ZDMKPZtbAi8jtf5NZ4Hiye61_7NLBK4K9PSokE5_6QaJodAoBWNeiO3mWmlLjGEnO0ZdQmbRE-U9_MKvhp73KkY7IqJoWib2_edRuLMaXULkDpWwQeXfRTRxevDfQUo2AZ9pCBTP64o2yZQamXZ-QI6W2nwyBLJouoclpPkKQsah4isYj_zWTjlk7A3d_U0qH0l9Kay1bByspR1Q',
+          label: 'IDLE // ?',
+          badgeClass: 'border-[3px] border-[#0A0A0D] bg-[#D9FF00] text-[#0A0A0D]',
+          alt: '戴着耳机的波普猫咪待机状态'
+        },
+        poke: {
+          src: 'https://lh3.googleusercontent.com/aida/ALJJyrCWuppyphB2YkUDvvbNTc71LM23NxPDz0mNuJyV8CBMktD_GCPf4I7br8kM1Krqrnmj-0woV2dTgpHghcOkqgQJiUj_Yx-LRx78hW5AKqsbaMLQDA8SiRVCV976BSf2Gdu5xKQNyrEh8l7rGsz5qkXxZ0o2EP70U8Zm8c0292MfSPmkmRaqH75NpPowvT6OzW6NO_mma8iqdmKDB0s6z8MliJVjO9DgPFTD9sFR_FnfYhUZf7yv5-PkJFc',
+          label: 'POKE // !?',
+          badgeClass: 'border-[3px] border-[#0A0A0D] bg-[#F3F5FA] text-[#0A0A0D]',
+          alt: '被戳到晕眩举爪的波普猫咪差分'
+        },
+        fever: {
+          src: 'https://lh3.googleusercontent.com/aida/ALJJyrA-rFvc21c-ddCTLDA58iP3_ZsDqfQi3Zf_qRrXu0XOPaIcaTFwpoA45n8G6eMbz9L_kqtbBBqlnmm4UQ1z55GKczFgfNnmFNlRWXtjdyWgydl61TBE0RXnt6LFihTIz_vgHditM4KDsgjmMytDvUbvUNuAFRnYpUHu_vpQ3c5KIL8IKzU6lbKDQBcEhTCv4flJ6sVACeIDS69KLLAw3NH4oknuQGvki4qA0CWWJSMyG-GwYuHuPfyCKYo',
+          label: 'FEVER!!',
+          badgeClass: 'border-[3px] border-[#0A0A0D] bg-[#1A34FF] text-[#FFFFFF]',
+          alt: '戴上像素墨镜进入狂热模式的波普猫咪差分'
+        }
+      };
+
+      Object.values(MASCOT_STATES).forEach((st) => {
+        const preload = new Image();
+        preload.src = st.src;
+      });
+
+      let currentState = 'idle';
+      let comboCount = 0;
+      let cooldownTimer = null;
+
+      function triggerSquash() {
+        if (!mascotImg || prefersReducedMotion) return;
+        mascotImg.classList.remove('animate-mascot-squash');
+        void mascotImg.offsetWidth;
+        mascotImg.classList.add('animate-mascot-squash');
+      }
+
+      function setMascotState(nextState, resetCombo) {
+        const cfg = MASCOT_STATES[nextState] || MASCOT_STATES.idle;
+        currentState = nextState;
+        if (mascotImg) {
+          mascotImg.src = cfg.src;
+          mascotImg.alt = cfg.alt;
+          if (nextState === 'fever') {
+            mascotImg.classList.remove('animate-float-hero');
+            mascotImg.classList.add('animate-fever-shake');
+          } else {
+            mascotImg.classList.remove('animate-fever-shake');
+            mascotImg.classList.add('animate-float-hero');
+          }
+        }
+        if (mascotOrbit) {
+          if (nextState === 'fever') {
+            mascotOrbit.classList.remove('animate-spin-orbit');
+            mascotOrbit.classList.add('animate-spin-orbit-fast');
+          } else {
+            mascotOrbit.classList.remove('animate-spin-orbit-fast');
+            mascotOrbit.classList.add('animate-spin-orbit');
+          }
+        }
+        if (stateBadge) {
+          stateBadge.textContent = cfg.label;
+          stateBadge.className = 'inline-flex items-center px-gutter-md py-gutter-xs rounded-full font-mono text-mono-sm ' + cfg.badgeClass;
+        }
+        if (resetCombo) comboCount = 0;
+        if (comboBadge) {
+          comboBadge.textContent = nextState === 'fever' ? 'FEVER x' + Math.max(3, comboCount) : 'POKE x' + comboCount;
+        }
+      }
+
+      function scheduleCooldown() {
+        if (cooldownTimer) clearTimeout(cooldownTimer);
+        if (currentState === 'idle') return;
+        cooldownTimer = setTimeout(() => setMascotState('idle', true), currentState === 'fever' ? 4500 : 2800);
+      }
+
+      if (mascotBtn) {
+        mascotBtn.addEventListener('mouseenter', function () {
+          if (currentState === 'idle') {
+            setMascotState('poke', false);
+            triggerSquash();
+            scheduleCooldown();
+          }
+        });
+        mascotBtn.addEventListener('click', function () {
+          comboCount += 1;
+          const next = comboCount >= 3 ? 'fever' : 'poke';
+          setMascotState(next, false);
+          triggerSquash();
+          scheduleCooldown();
+        });
+      }
+
+      stateTriggers.forEach((btn) => {
+        btn.addEventListener('click', function () {
+          const st = btn.getAttribute('data-state-trigger');
+          if (st === 'fever') comboCount = Math.max(3, comboCount + 1);
+          else if (st === 'poke') comboCount = Math.max(1, comboCount);
+          setMascotState(st, st === 'idle');
+          triggerSquash();
+          scheduleCooldown();
+        });
+      });
+
+      if (shockBtn) {
+        shockBtn.addEventListener('click', function () {
+          comboCount = Math.max(3, comboCount + 1);
+          setMascotState('fever', false);
+          triggerSquash();
+          scheduleCooldown();
+        });
+      }
+
+      // 4. Zone 01 -> Footer: Teetering & Falling Typography Gravity Engine
+      const mainEl = document.getElementById('top');
+      const fallingLayer = document.getElementById('falling-letters-layer');
+      const collectorBin = document.getElementById('collector-bin');
+      const collectorEmptyHint = document.getElementById('collector-empty-hint');
+      const collectorCountBadge = document.getElementById('collector-count-badge');
+      const stackRemainingBadge = document.getElementById('stack-remaining-badge');
+      const dropAllBtn = document.getElementById('drop-all-btn');
+      const resetStackBtn = document.getElementById('reset-stack-btn');
+      const teeterLetters = Array.from(document.querySelectorAll('.teeter-letter'));
+      const totalLetters = teeterLetters.length;
+      let droppedCount = 0;
+      let collectedCount = 0;
+
+      function updateGravityBadges() {
+        const remaining = Math.max(0, totalLetters - droppedCount);
+        if (stackRemainingBadge) {
+          stackRemainingBadge.textContent = 'STACK // ' + remaining + ' LEFT';
+        }
+        if (collectorCountBadge) {
+          collectorCountBadge.textContent = 'COLLECTED // ' + collectedCount + ' / ' + totalLetters;
+        }
+      }
+
+      function landInCollectorBin(char, colorClasses) {
+        if (!collectorBin) return;
+        if (collectorEmptyHint) {
+          collectorEmptyHint.style.display = 'none';
+        }
+        const chip = document.createElement('div');
+        const tilt = ((Math.random() - 0.5) * 18).toFixed(1);
+        chip.className = 'w-11 h-12 sm:w-14 sm:h-16 rounded-lg font-headline text-headline-md md:text-headline-lg flex items-center justify-center shadow-lg select-none ' + colorClasses;
+        chip.style.transform = `rotate(${tilt}deg) scale(0.7)`;
+        chip.textContent = char;
+        collectorBin.appendChild(chip);
+
+        if (typeof gsap !== 'undefined' && !prefersReducedMotion) {
+          gsap.fromTo(
+            chip,
+            { y: -42, scale: 1.15, rotate: Number(tilt) * 1.8 },
+            { y: 0, scale: 1, rotate: Number(tilt), duration: 0.55, ease: 'bounce.out' }
+          );
+        } else {
+          chip.style.transform = `rotate(${tilt}deg) scale(1)`;
+        }
+        collectedCount += 1;
+        updateGravityBadges();
+      }
+
+      function dropLetter(btn, delaySec) {
+        if (!btn || btn.dataset.dropped === '1') return;
+        btn.dataset.dropped = '1';
+        btn.classList.add('is-dropped');
+        droppedCount += 1;
+        updateGravityBadges();
+
+        const char = btn.getAttribute('data-drop-letter') || btn.textContent.trim();
+        const colorClasses = btn.getAttribute('data-drop-color') || 'bg-acid-yellow text-ink-navy';
+
+        if (prefersReducedMotion || !fallingLayer || !mainEl || !collectorBin || typeof gsap === 'undefined') {
+          landInCollectorBin(char, colorClasses);
+          return;
+        }
+
+        const btnRect = btn.getBoundingClientRect();
+        const mainRect = mainEl.getBoundingClientRect();
+        const binRect = collectorBin.getBoundingClientRect();
+
+        const startX = btnRect.left - mainRect.left;
+        const startY = btnRect.top - mainRect.top;
+        const endY = binRect.top - mainRect.top + (binRect.height * 0.45);
+        const isLeftHalf = (startX + btnRect.width * 0.5) < mainRect.width * 0.5;
+        const railX = isLeftHalf ? 12 : Math.max(12, mainRect.width - btnRect.width * 0.72 - 12);
+        const targetX = Math.max(16, Math.min(mainRect.width - btnRect.width - 16, binRect.left - mainRect.left + (Math.random() * 0.7 + 0.15) * Math.max(60, binRect.width - btnRect.width)));
+        const spin = (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 240);
+
+        const flyer = document.createElement('div');
+        flyer.className = 'absolute w-14 h-16 sm:w-20 sm:h-24 md:w-24 md:h-28 rounded-lg font-headline text-headline-lg-mobile md:text-display-lg flex items-center justify-center ' + colorClasses;
+        flyer.style.left = '0px';
+        flyer.style.top = '0px';
+        flyer.textContent = char;
+        fallingLayer.appendChild(flyer);
+
+        const tl = gsap.timeline({
+          delay: delaySec || 0,
+          onComplete: () => {
+            flyer.remove();
+            landInCollectorBin(char, colorClasses);
+          }
+        });
+        tl.fromTo(
+          flyer,
+          { x: startX, y: startY, rotation: 0, scale: 1 },
+          {
+            x: railX,
+            y: startY + (endY - startY) * 0.18,
+            rotation: spin * 0.28,
+            scale: 0.72,
+            duration: 0.38,
+            ease: 'power2.out'
+          }
+        ).to(flyer, {
+          x: railX,
+          y: endY - 90,
+          rotation: spin * 0.85,
+          scale: 0.68,
+          duration: 0.75 + Math.random() * 0.3,
+          ease: 'none'
+        }).to(flyer, {
+          x: targetX,
+          y: endY,
+          rotation: spin,
+          scale: 0.72,
+          duration: 0.28,
+          ease: 'power2.in'
+        });
+      }
+
+      function dropAllRemaining() {
+        const remaining = teeterLetters.filter((b) => b.dataset.dropped !== '1');
+        remaining.forEach((b, idx) => {
+          dropLetter(b, idx * 0.06);
+        });
+      }
+
+      function resetAllLetters() {
+        if (fallingLayer) fallingLayer.innerHTML = '';
+        if (collectorBin) {
+          Array.from(collectorBin.children).forEach((child) => {
+            if (child.id !== 'collector-empty-hint') child.remove();
+          });
+          if (collectorEmptyHint) collectorEmptyHint.style.display = '';
+        }
+        teeterLetters.forEach((b) => {
+          b.dataset.dropped = '0';
+          b.classList.remove('is-dropped');
+        });
+        droppedCount = 0;
+        collectedCount = 0;
+        updateGravityBadges();
+      }
+
+      teeterLetters.forEach((btn) => {
+        btn.addEventListener('click', () => dropLetter(btn, 0));
+      });
+
+      if (dropAllBtn) {
+        dropAllBtn.addEventListener('click', dropAllRemaining);
+      }
+      if (resetStackBtn) {
+        resetStackBtn.addEventListener('click', resetAllLetters);
+      }
+      if (mascotBtn) {
+        mascotBtn.addEventListener('click', () => {
+          // Poking the cat shakes 3 random remaining letters loose!
+          const avail = teeterLetters.filter((b) => b.dataset.dropped !== '1');
+          avail.slice(0, 3).forEach((b, idx) => dropLetter(b, idx * 0.08));
+        });
+      }
+
+      // 5. Lenis Smooth Inertia + GSAP ScrollTrigger Choreography
+      if (!prefersReducedMotion && typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+        gsap.registerPlugin(ScrollTrigger);
+
+        if (typeof Lenis !== 'undefined') {
+          const lenis = new Lenis({
+            duration: 1.65,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            smoothWheel: true
+          });
+          lenis.on('scroll', ScrollTrigger.update);
+          gsap.ticker.add((time) => {
+            lenis.raf(time * 1000);
+          });
+          gsap.ticker.lagSmoothing(0);
+        }
+
+        // Scroll-Driven 3D Twisted Ribbon (CatmullRomCurve3 + computeFrenetFrames + setDrawRange)
+        const RIBBON_CONFIG = {
+          segments: 360,
+          width: 1.55,
+          twists: 2.2,
+          lerp: 0.08
+        };
+        const ribbonCanvas = document.getElementById('ribbon-webgl-canvas');
+        let ribbonActive = false;
+
+        if (ribbonCanvas && typeof THREE !== 'undefined') {
+          try {
+            const rRenderer = new THREE.WebGLRenderer({ canvas: ribbonCanvas, antialias: true, alpha: true });
+            rRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            rRenderer.setSize(window.innerWidth, window.innerHeight, false);
+            rRenderer.setClearColor(0x000000, 0);
+
+            const rScene = new THREE.Scene();
+            const rCamera = new THREE.PerspectiveCamera(45, window.innerWidth / (window.innerHeight || 1), 0.1, 100);
+            rCamera.position.set(0, 0, 14);
+
+            // 3-Point Lighting for twisted ribbon shading
+            rScene.add(new THREE.AmbientLight(0xffffff, 1.35));
+            const rKeyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+            rKeyLight.position.set(6, 10, 10);
+            rScene.add(rKeyLight);
+            const rRimLight = new THREE.DirectionalLight(0x2ee8ff, 1.15);
+            rRimLight.position.set(-8, -6, 6);
+            rScene.add(rRimLight);
+
+            function createRibbonGeometry(curve, segments, width, twists, colorStartHex, colorEndHex) {
+              const frames = curve.computeFrenetFrames(segments, false);
+              const positions = [];
+              const normals = [];
+              const uvs = [];
+              const colors = [];
+              const indices = [];
+              const cStart = new THREE.Color(colorStartHex);
+              const cEnd = new THREE.Color(colorEndHex);
+              const tempColor = new THREE.Color();
+
+              for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const pt = curve.getPointAt(t);
+                const N = frames.normals[i];
+                const B = frames.binormals[i];
+
+                const angle = t * Math.PI * 2 * twists;
+                const cosA = Math.cos(angle);
+                const sinA = Math.sin(angle);
+
+                const widthDir = new THREE.Vector3().addScaledVector(N, cosA).addScaledVector(B, sinA);
+                const faceNormal = new THREE.Vector3().addScaledVector(N, -sinA).addScaledVector(B, cosA).normalize();
+
+                const halfW = width * 0.5;
+                const left = pt.clone().addScaledVector(widthDir, -halfW);
+                const right = pt.clone().addScaledVector(widthDir, halfW);
+
+                positions.push(left.x, left.y, left.z, right.x, right.y, right.z);
+                normals.push(faceNormal.x, faceNormal.y, faceNormal.z, faceNormal.x, faceNormal.y, faceNormal.z);
+                uvs.push(0, t, 1, t);
+
+                tempColor.copy(cStart).lerp(cEnd, t);
+                colors.push(tempColor.r, tempColor.g, tempColor.b, tempColor.r, tempColor.g, tempColor.b);
+
+                if (i < segments) {
+                  const base = i * 2;
+                  indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+                }
+              }
+
+              const geo = new THREE.BufferGeometry();
+              geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+              geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+              geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+              geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+              geo.setIndex(indices);
+              return geo;
+            }
+
+            const segsPerArc = 160;
+            const ribbonMat = new THREE.MeshStandardMaterial({
+              vertexColors: true,
+              side: THREE.DoubleSide,
+              roughness: 0.34,
+              metalness: 0.08,
+              transparent: true,
+              opacity: 0.72
+            });
+
+            const ribbonSpecs = [
+              {
+                // Arc 1: Right-side entry -> graceful twist -> right-side exit (Zone 01 -> Zone 02)
+                startProg: -0.08,
+                endProg: 0.36,
+                twists: 1.6,
+                width: 1.35,
+                cStart: '#1A34FF',
+                cEnd: '#D9FF00',
+                points: [
+                  new THREE.Vector3(14.0, 3.2, -1.6),
+                  new THREE.Vector3(8.2, 0.8, 1.8),
+                  new THREE.Vector3(4.5, -2.5, -1.2),
+                  new THREE.Vector3(7.6, -5.8, 2.0),
+                  new THREE.Vector3(14.4, -8.0, -1.4)
+                ]
+              },
+              {
+                // Arc 2: Left-side entry -> graceful twist -> left-side exit (Zone 02.5 -> Zone 03 top)
+                startProg: 0.30,
+                endProg: 0.68,
+                twists: -1.6,
+                width: 1.35,
+                cStart: '#0A0A0D',
+                cEnd: '#D9FF00',
+                points: [
+                  new THREE.Vector3(-14.0, -9.5, -1.8),
+                  new THREE.Vector3(-8.0, -12.0, 1.8),
+                  new THREE.Vector3(-4.2, -15.5, -1.2),
+                  new THREE.Vector3(-7.4, -18.8, 2.0),
+                  new THREE.Vector3(-14.4, -21.2, -1.5)
+                ]
+              },
+              {
+                // Arc 3: Right-side entry -> graceful twist -> right-side exit (Zone 03 lower -> Footer)
+                startProg: 0.62,
+                endProg: 1.04,
+                twists: 1.5,
+                width: 1.3,
+                cStart: '#1A34FF',
+                cEnd: '#0A0A0D',
+                points: [
+                  new THREE.Vector3(14.0, -21.0, -1.6),
+                  new THREE.Vector3(8.0, -23.6, 1.8),
+                  new THREE.Vector3(4.4, -26.8, -1.2),
+                  new THREE.Vector3(7.6, -30.0, 1.9),
+                  new THREE.Vector3(14.4, -32.4, -1.4)
+                ]
+              }
+            ];
+
+            const ribbonArcs = ribbonSpecs.map((spec) => {
+              const curve = new THREE.CatmullRomCurve3(spec.points);
+              const geo = createRibbonGeometry(curve, segsPerArc, spec.width, spec.twists, spec.cStart, spec.cEnd);
+              const mesh = new THREE.Mesh(geo, ribbonMat);
+              rScene.add(mesh);
+              return { spec, geo, mesh };
+            });
+
+            let ribbonTargetProg = 0;
+            let ribbonCurrentProg = 0;
+
+            function updateRibbonScrollTarget() {
+              const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+              ribbonTargetProg = Math.min(1, Math.max(0, (window.scrollY || window.pageYOffset || 0) / maxScroll));
+            }
+            updateRibbonScrollTarget();
+            window.addEventListener('scroll', updateRibbonScrollTarget, { passive: true });
+            window.addEventListener('resize', () => {
+              rRenderer.setSize(window.innerWidth, window.innerHeight, false);
+              rCamera.aspect = window.innerWidth / (window.innerHeight || 1);
+              rCamera.updateProjectionMatrix();
+              updateRibbonScrollTarget();
+            });
+
+            function tick3DRibbon() {
+              ribbonCurrentProg += (ribbonTargetProg - ribbonCurrentProg) * RIBBON_CONFIG.lerp;
+              rCamera.position.y = -ribbonCurrentProg * 27.5;
+
+              ribbonArcs.forEach((arc) => {
+                const { startProg, endProg } = arc.spec;
+                const span = Math.max(0.01, endProg - startProg);
+                const localT = (ribbonCurrentProg - startProg) / span;
+                if (localT <= 0 || localT >= 1) {
+                  arc.mesh.visible = false;
+                  return;
+                }
+                // Sliding window: ribbon enters from side, twists in view, then tail exits back to side
+                const head = Math.min(1, localT * 1.45);
+                const tail = Math.max(0, (localT - 0.35) * 1.55);
+                const startSeg = Math.floor(tail * segsPerArc);
+                const endSeg = Math.floor(head * segsPerArc);
+                const count = Math.max(0, (endSeg - startSeg) * 6);
+                if (count <= 0) {
+                  arc.mesh.visible = false;
+                  return;
+                }
+                arc.mesh.visible = true;
+                arc.geo.setDrawRange(startSeg * 6, count);
+              });
+
+              rRenderer.render(rScene, rCamera);
+              requestAnimationFrame(tick3DRibbon);
+            }
+            document.body.classList.add('ribbon-webgl-active');
+            ribbonActive = true;
+            requestAnimationFrame(tick3DRibbon);
+          } catch (err) {
+            ribbonActive = false;
+          }
+        }
+
+        // SVG Ribbon Fallback (only when 3D WebGL Ribbon is inactive)
+        if (!ribbonActive) {
+          document.querySelectorAll('.scroll-draw-path').forEach((path, idx) => {
+            const len = path.getTotalLength ? path.getTotalLength() : 3800;
+            gsap.set(path, { strokeDasharray: len, strokeDashoffset: len * 0.6 });
+            gsap.to(path, {
+              strokeDashoffset: 0,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: '#top',
+                start: 'top top',
+                end: 'bottom bottom',
+                scrub: 1.35 + (idx % 3) * 0.2
+              }
+            });
+          });
+        }
+
+        // Zone 01: Scroll-Triggered Cascade Drop into Bottom Collector Bin
+        const teeterStageEl = document.getElementById('teeter-stage');
+        if (teeterStageEl) {
+          ScrollTrigger.create({
+            trigger: '#zone-hero',
+            start: 'bottom 78%',
+            onEnter: () => {
+              const remaining = teeterLetters.filter((b) => b.dataset.dropped !== '1');
+              remaining.forEach((b, idx) => dropLetter(b, idx * 0.08));
+            }
+          });
+        }
+
+        // Zone 02.5: Scroll-Driven WebGL Cloth/Silk Morph (220vh Sticky Fullscreen Transition)
+        const SILK_CONFIG = {
+          maxDelay: 0.35,      // 顶点异步延迟系数
+          waveDepth: 180.0,    // 丝绸 Z 轴隆起高度
+          sheenIntensity: 0.16 // 克制法线丝绸反光强度
+        };
+        const silkSlot = document.getElementById('silk-peel-slot');
+        const silkSlotChrome = document.getElementById('silk-slot-chrome');
+        const silkHero = document.getElementById('silk-peel-hero');
+        const silkCardChrome = document.getElementById('silk-card-chrome');
+        const introDisplayGroup = document.getElementById('intro-display-group');
+        const introBioGroup = document.getElementById('intro-bio-group');
+        const silkState = { p: 0, useWebGL: false };
+
+        if (silkSlot && silkHero) {
+          function applySilkPeel(p) {
+            // Progress 0 -> 0.25: fade out outer yellow top bars, borders, and left giant typography
+            const chromeFade = Math.min(1, Math.max(0, p / 0.25));
+            const exitOpacity = (1 - chromeFade).toFixed(3);
+            if (introDisplayGroup) {
+              introDisplayGroup.style.transform = `translate3d(0px, ${(-32 * chromeFade).toFixed(1)}px, 0px)`;
+              introDisplayGroup.style.opacity = exitOpacity;
+            }
+            if (introBioGroup) {
+              introBioGroup.style.opacity = exitOpacity;
+            }
+            if (silkSlotChrome) {
+              silkSlotChrome.style.opacity = exitOpacity;
+            }
+            if (silkCardChrome) {
+              silkCardChrome.style.opacity = exitOpacity;
+            }
+            // Hide origin slot once silk begins peeling out so no ghost box remains
+            silkSlot.style.opacity = p > 0.02 ? '0' : '1';
+          }
+          applySilkPeel(0);
+          window.addEventListener('load', () => {
+            applySilkPeel(silkState.p);
+            ScrollTrigger.refresh();
+          });
+
+          ScrollTrigger.create({
+            trigger: '#zone-silk-stage',
+            start: 'top 65%',
+            end: 'bottom 85%',
+            scrub: 1.15,
+            onRefresh: () => {
+              applySilkPeel(silkState.p);
+            },
+            onUpdate: (self) => {
+              silkState.p = self.progress;
+              applySilkPeel(self.progress);
+            }
+          });
+        }
+
+        // Zone 02: Per-character elastic rise & velocity skew
+        document.querySelectorAll('[data-split-chars]').forEach((word) => {
+          const chars = word.querySelectorAll('.split-char');
+          gsap.fromTo(
+            chars,
+            { y: 14, rotateZ: 4, scaleY: 1.1 },
+            {
+              y: 0,
+              rotateZ: 0,
+              scaleY: 1,
+              stagger: 0.04,
+              ease: 'expo.out',
+              scrollTrigger: {
+                trigger: word,
+                start: 'top 95%',
+                end: 'top 45%',
+                scrub: 0.8
+              }
+            }
+          );
+        });
+
+        const skewProxy = { skew: 0 };
+        const skewSetter = gsap.quickSetter('.velocity-skew', 'skewX', 'deg');
+        ScrollTrigger.create({
+          onUpdate: (self) => {
+            const targetSkew = Math.max(-8, Math.min(8, self.getVelocity() / -260));
+            if (Math.abs(targetSkew) > Math.abs(skewProxy.skew)) {
+              skewProxy.skew = targetSkew;
+              gsap.to(skewProxy, {
+                skew: 0,
+                duration: 0.7,
+                ease: 'power3.out',
+                overwrite: true,
+                onUpdate: () => skewSetter(skewProxy.skew)
+              });
+            }
+          }
+        });
+
+        // Zone 03 (Slow Scroll): Damped Alternating Staggered Fill-In Reveal (Set A vs Set B)
+        const altX = window.innerWidth < 768 ? 16 : 48;
+        document.querySelectorAll('.lusion-card[data-lusion-motion="a"]').forEach((card) => {
+          gsap.fromTo(
+            card,
+            { x: -altX, y: 24, rotateY: 8, rotateZ: -1, scale: 0.94 },
+            {
+              x: 0,
+              y: 0,
+              rotateY: 0,
+              rotateZ: 0,
+              scale: 1,
+              ease: 'power2.out',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 94%',
+                end: 'center 60%',
+                scrub: 1.45
+              }
+            }
+          );
+          const img = card.querySelector('.lusion-inner-img');
+          if (img) {
+            gsap.fromTo(img, { scale: 1.16, x: -12 }, {
+              scale: 1,
+              x: 0,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 95%',
+                end: 'bottom top',
+                scrub: 1.45
+              }
+            });
+          }
+        });
+
+        document.querySelectorAll('.lusion-card[data-lusion-motion="b"]').forEach((card) => {
+          gsap.fromTo(
+            card,
+            { x: altX, y: 44, rotateY: -8, rotateZ: 1, scale: 0.92 },
+            {
+              x: 0,
+              y: 0,
+              rotateY: 0,
+              rotateZ: 0,
+              scale: 1,
+              ease: 'power2.out',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 94%',
+                end: 'center 60%',
+                scrub: 1.45
+              }
+            }
+          );
+          const img = card.querySelector('.lusion-inner-img');
+          if (img) {
+            gsap.fromTo(img, { scale: 1.22, y: 18 }, {
+              scale: 1,
+              y: 0,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: card,
+                start: 'top 95%',
+                end: 'bottom top',
+                scrub: 1
+              }
+            });
+          }
+        });
+
+        // Zone 03 (Fast Scroll): Three.js + GLSL Curved Soft-Tape Deformation + RGB Dispersion + Viewport Culling
+        const warpCells = Array.from(document.querySelectorAll('.lusion-warp-cell'));
+        const tapeBadge = document.getElementById('tape-velocity-badge');
+        const webglCanvas = document.getElementById('lusion-webgl-canvas');
+        const webglTargets = Array.from(document.querySelectorAll('.lusion-webgl-target'));
+
+        let targetVel = 0;
+        let currentVel = 0;
+        let lastBadgePct = -1;
+
+        // Three.js WebGL Curved Tape Renderer (48deg FOV, 32x32 PlaneGeometry, SDF Rounded Corners)
+        let glRenderer = null;
+        let glScene = null;
+        let glCamera = null;
+        const glItems = [];
+        const GL_FOV = 48;
+
+        function buildPosterTexture(bgHex, numText, subText) {
+          const c = document.createElement('canvas');
+          c.width = 960;
+          c.height = 640;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = bgHex || '#0A0A0D';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.fillStyle = (numText === '06') ? '#FFFFFF' : '#D9FF00';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = '800 200px Syne, sans-serif';
+          ctx.fillText(numText || '05', c.width * 0.5, c.height * 0.5);
+          const tex = new THREE.CanvasTexture(c);
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          return tex;
+        }
+
+        function buildContainTexture(imgEl, bgHex) {
+          const c = document.createElement('canvas');
+          c.width = 960;
+          c.height = 640;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = bgHex || '#B8F4FF';
+          ctx.fillRect(0, 0, c.width, c.height);
+          const iw = imgEl.naturalWidth || 512;
+          const ih = imgEl.naturalHeight || 512;
+          const pad = 48;
+          const scale = Math.min((c.width - pad * 2) / iw, (c.height - pad * 2) / ih);
+          const dw = iw * scale;
+          const dh = ih * scale;
+          ctx.drawImage(imgEl, (c.width - dw) * 0.5, (c.height - dh) * 0.5, dw, dh);
+          const tex = new THREE.CanvasTexture(c);
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          return tex;
+        }
+
+        if (webglCanvas && typeof THREE !== 'undefined' && webglTargets.length > 0) {
+          try {
+            glRenderer = new THREE.WebGLRenderer({
+              canvas: webglCanvas,
+              alpha: true,
+              antialias: true,
+              powerPreference: 'high-performance'
+            });
+            glRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            glRenderer.setClearColor(0x000000, 0);
+            glRenderer.clear();
+            webglCanvas.style.visibility = 'hidden';
+            glScene = new THREE.Scene();
+            glCamera = new THREE.PerspectiveCamera(GL_FOV, window.innerWidth / (window.innerHeight || 1), 10, 5000);
+
+            function syncWebGLSize() {
+              const w = window.innerWidth;
+              const h = window.innerHeight || 1;
+              glRenderer.setSize(w, h, false);
+              glCamera.aspect = w / h;
+              glCamera.position.z = h / (2 * Math.tan(THREE.MathUtils.degToRad(GL_FOV * 0.5)));
+              glCamera.updateProjectionMatrix();
+            }
+            syncWebGLSize();
+            window.addEventListener('resize', syncWebGLSize);
+
+            const tapeGeo = new THREE.PlaneGeometry(1, 1, 32, 32);
+            const tapeVertexShader = `
+              uniform float uVelocity;
+              uniform float uVelRatio;
+              uniform float uNy;
+              varying vec2 vUv;
+              void main() {
+                vUv = uv;
+                vec3 pos = position;
+                float wave = sin(uv.x * 3.1415926);
+                float waveY = sin(uv.y * 3.1415926);
+                pos.z += wave * uVelocity * 0.12;
+                pos.y += wave * uVelocity * 0.08;
+                float nySq = min(1.0, uNy * uNy);
+                pos.z -= (1.0 - nySq) * uVelRatio * 0.16 * waveY;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+              }
+            `;
+            const tapeFragmentShader = `
+              uniform sampler2D uTexture;
+              uniform float uVelocity;
+              uniform vec2 uSize;
+              uniform float uRadius;
+              uniform float uContain;
+              uniform float uTexAspect;
+              uniform vec3 uBgColor;
+              varying vec2 vUv;
+
+              float sdRoundedBox(vec2 p, vec2 b, float r) {
+                vec2 q = abs(p) - b + r;
+                return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+              }
+
+              vec4 sampleFitted(vec2 uv) {
+                float boxAspect = max(uSize.x, 1.0) / max(uSize.y, 1.0);
+                vec2 cuv = uv;
+                if (uContain > 0.5) {
+                  if (boxAspect > uTexAspect) {
+                    cuv.x = (uv.x - 0.5) * (boxAspect / max(uTexAspect, 0.01)) + 0.5;
+                  } else {
+                    cuv.y = (uv.y - 0.5) * (uTexAspect / max(boxAspect, 0.01)) + 0.5;
+                  }
+                  cuv = (cuv - 0.5) * 1.18 + 0.5;
+                  if (cuv.x < 0.0 || cuv.x > 1.0 || cuv.y < 0.0 || cuv.y > 1.0) {
+                    return vec4(uBgColor, 1.0);
+                  }
+                  vec4 t = texture2D(uTexture, clamp(cuv, 0.002, 0.998));
+                  return vec4(mix(uBgColor, t.rgb, t.a), 1.0);
+                }
+                // Cover UV aspect-ratio fitting (zero stretch)
+                if (boxAspect > uTexAspect) {
+                  cuv.y = (uv.y - 0.5) * (uTexAspect / max(boxAspect, 0.01)) + 0.5;
+                } else {
+                  cuv.x = (uv.x - 0.5) * (boxAspect / max(uTexAspect, 0.01)) + 0.5;
+                }
+                return texture2D(uTexture, clamp(cuv, 0.002, 0.998));
+              }
+
+              void main() {
+                float shift = abs(uVelocity) * 0.016;
+                vec2 dir = (vUv - 0.5);
+                vec4 cR = sampleFitted(vUv + dir * shift);
+                vec4 cG = sampleFitted(vUv);
+                vec4 cB = sampleFitted(vUv - dir * shift);
+
+                vec2 halfSize = max(uSize * 0.5, vec2(1.0));
+                vec2 p = (vUv - 0.5) * uSize;
+                float d = sdRoundedBox(p, halfSize, uRadius);
+                float mask = 1.0 - smoothstep(-1.0, 1.0, d);
+
+                gl_FragColor = vec4(cR.r, cG.g, cB.b, cG.a * mask);
+              }
+            `;
+
+            const texLoader = new THREE.TextureLoader();
+            texLoader.setCrossOrigin('anonymous');
+
+            webglTargets.forEach((el) => {
+              const kind = el.getAttribute('data-webgl-kind') || 'cover';
+              const bgHex = el.getAttribute('data-webgl-bg') || '#141418';
+              const imgEl = el.querySelector('img');
+
+              const mat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                uniforms: {
+                  uTexture: { value: null },
+                  uVelocity: { value: 0 },
+                  uVelRatio: { value: 0 },
+                  uNy: { value: 0 },
+                  uSize: { value: new THREE.Vector2(400, 320) },
+                  uRadius: { value: 8.0 },
+                  uContain: { value: kind === 'contain' ? 1.0 : 0.0 },
+                  uTexAspect: { value: 1.0 },
+                  uBgColor: { value: new THREE.Color(bgHex) }
+                },
+                vertexShader: tapeVertexShader,
+                fragmentShader: tapeFragmentShader
+              });
+
+              const mesh = new THREE.Mesh(tapeGeo, mat);
+              mesh.visible = false;
+              glScene.add(mesh);
+
+              const item = { el, mesh, mat, ready: false };
+              glItems.push(item);
+
+              function markReady(texture, aspect) {
+                mat.uniforms.uTexture.value = texture;
+                if (aspect) mat.uniforms.uTexAspect.value = aspect;
+                item.ready = true;
+              }
+
+              if (kind === 'poster') {
+                const tex = buildPosterTexture(
+                  bgHex,
+                  el.getAttribute('data-webgl-num'),
+                  el.getAttribute('data-webgl-sub')
+                );
+                markReady(tex, 960 / 640);
+              } else if (imgEl) {
+                texLoader.load(imgEl.getAttribute('src'), (tex) => {
+                  tex.minFilter = THREE.LinearFilter;
+                  tex.magFilter = THREE.LinearFilter;
+                  const iw = (tex.image && tex.image.width) || 1;
+                  const ih = (tex.image && tex.image.height) || 1;
+                  markReady(tex, iw / ih);
+                });
+              }
+            });
+
+            // 64x64 Corner-Lag Silk Morph Mesh (Zone 02 #silk-peel-slot -> Zone 02.5 #silk-peel-hero)
+            var silkMesh = null;
+            var silkMat = null;
+            var silkReady = false;
+            const silkHeroImg = silkHero ? silkHero.querySelector('img') : null;
+
+            if (silkSlot && silkHero && silkHeroImg) {
+              const silkGeo = new THREE.PlaneGeometry(1, 1, 64, 64);
+              const silkVertexShader = `
+                uniform float uProgress;
+                uniform vec4 uStartRect;
+                uniform vec4 uEndRect;
+                uniform float uMaxDelay;
+                uniform float uWaveDepth;
+                varying vec2 vUv;
+                varying vec3 vWorldPos;
+                varying float vWaveStrength;
+
+                float easeInOutCubic(float t) {
+                  return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0;
+                }
+
+                void main() {
+                  vUv = uv;
+                  float delay = (uv.x * 0.6 + (1.0 - uv.y) * 0.4) * uMaxDelay;
+                  float localProg = clamp((uProgress * (1.0 + uMaxDelay) - delay), 0.0, 1.0);
+                  float eased = easeInOutCubic(localProg);
+
+                  vec2 startPos = uStartRect.xy + (uv - 0.5) * uStartRect.zw;
+                  vec2 endPos   = uEndRect.xy   + (uv - 0.5) * uEndRect.zw;
+                  vec2 posXY    = mix(startPos, endPos, eased);
+
+                  float bell = sin(localProg * 3.1415926);
+                  float silkRipple = sin(uv.x * 4.5 + uv.y * 3.0 - uProgress * 5.0) * 0.35 + 0.65;
+                  float posZ = bell * silkRipple * uWaveDepth;
+
+                  vec3 finalPos = vec3(posXY, posZ);
+                  vWorldPos = (modelMatrix * vec4(finalPos, 1.0)).xyz;
+                  vWaveStrength = bell;
+
+                  gl_Position = projectionMatrix * modelViewMatrix * vec4(finalPos, 1.0);
+                }
+              `;
+              const silkFragmentShader = `
+                uniform sampler2D uTexture;
+                uniform float uProgress;
+                uniform vec2 uSize;
+                uniform float uTexAspect;
+                uniform float uSheenIntensity;
+                uniform vec3 uBgColor;
+                varying vec2 vUv;
+                varying vec3 vWorldPos;
+                varying float vWaveStrength;
+
+                float roundedBoxSDF(vec2 centerPos, vec2 halfSize, float radius) {
+                  vec2 q = abs(centerPos) - halfSize + radius;
+                  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+                }
+
+                void main() {
+                  vec3 normal = normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)));
+                  vec3 lightDir = normalize(vec3(0.4, 0.6, 1.0));
+                  float sheen = pow(max(dot(normal, lightDir), 0.0), 14.0) * uSheenIntensity * vWaveStrength;
+
+                  // Cover UV aspect-ratio fitting (100% full-bleed, zero white/cyan gaps)
+                  float boxAspect = max(uSize.x, 1.0) / max(uSize.y, 1.0);
+                  vec2 cuv = vUv;
+                  if (boxAspect > uTexAspect) {
+                    cuv.y = (vUv.y - 0.5) * (uTexAspect / max(boxAspect, 0.01)) + 0.5;
+                  } else {
+                    cuv.x = (vUv.x - 0.5) * (boxAspect / max(uTexAspect, 0.01)) + 0.5;
+                  }
+
+                  vec4 texColor = texture2D(uTexture, clamp(cuv, 0.002, 0.998));
+                  vec3 finalColor = mix(uBgColor, texColor.rgb, texColor.a) + vec3(sheen);
+
+                  float radius = mix(14.0, 8.0, smoothstep(0.6, 1.0, uProgress));
+                  vec2 pixelPos = (vUv - 0.5) * uSize;
+                  float dist = roundedBoxSDF(pixelPos, uSize * 0.5, radius);
+                  float alpha = 1.0 - smoothstep(-1.0, 1.0, dist);
+                  if (alpha < 0.01) discard;
+
+                  gl_FragColor = vec4(finalColor, alpha);
+                }
+              `;
+
+              silkMat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                extensions: { derivatives: true },
+                uniforms: {
+                  uTexture: { value: null },
+                  uProgress: { value: 0 },
+                  uStartRect: { value: new THREE.Vector4(0, 0, 360, 200) },
+                  uEndRect: { value: new THREE.Vector4(0, 0, 1200, 680) },
+                  uSize: { value: new THREE.Vector2(360, 200) },
+                  uTexAspect: { value: 16 / 9 },
+                  uMaxDelay: { value: SILK_CONFIG.maxDelay },
+                  uWaveDepth: { value: SILK_CONFIG.waveDepth },
+                  uSheenIntensity: { value: SILK_CONFIG.sheenIntensity },
+                  uBgColor: { value: new THREE.Color('#0A0A0D') }
+                },
+                vertexShader: silkVertexShader,
+                fragmentShader: silkFragmentShader
+              });
+
+              silkMesh = new THREE.Mesh(silkGeo, silkMat);
+              silkMesh.visible = false;
+              glScene.add(silkMesh);
+
+              texLoader.load(silkHeroImg.getAttribute('src'), (tex) => {
+                tex.minFilter = THREE.LinearFilter;
+                tex.magFilter = THREE.LinearFilter;
+                const iw = (tex.image && tex.image.width) || 16;
+                const ih = (tex.image && tex.image.height) || 9;
+                silkMat.uniforms.uTexture.value = tex;
+                silkMat.uniforms.uTexAspect.value = iw / ih;
+                silkReady = true;
+                silkState.useWebGL = true;
+              });
+            }
+          } catch (err) {
+            glRenderer = null;
+          }
+        }
+
+        if (warpCells.length > 0) {
+          ScrollTrigger.create({
+            trigger: '#zone-tape',
+            start: 'top bottom',
+            end: 'bottom top',
+            onUpdate: (self) => {
+              const vel = self.getVelocity();
+              targetVel = Math.max(-1.0, Math.min(1.0, vel / -2400));
+            }
+          });
+        }
+
+        // Single RAF loop: 0.11 lerp damping, dynamic 1.0 -> 0.94 scale, [-200px, vh + 200px] culling
+        function tickKineticTape() {
+          currentVel += (targetVel - currentVel) * 0.11;
+          targetVel *= 0.90;
+          if (Math.abs(currentVel) < 0.001 && Math.abs(targetVel) < 0.001) {
+            currentVel = 0;
+            targetVel = 0;
+          }
+
+          const velRatio = Math.min(1, Math.abs(currentVel));
+          const dynScale = 1.0 - 0.06 * velRatio; // slow: 1.0 -> fast: 0.94
+          const vw = window.innerWidth;
+          const vh = window.innerHeight || 800;
+          const centerY = vh * 0.5;
+
+          const pct = Math.round(velRatio * 100);
+          if (tapeBadge && pct !== lastBadgePct) {
+            lastBadgePct = pct;
+            tapeBadge.textContent = 'DEPTH WARP // ' + pct + '%';
+          }
+
+          // Subtle DOM container scale/depth sync (with [-200px, vh + 200px] viewport culling)
+          warpCells.forEach((cell) => {
+            const rect = cell.getBoundingClientRect();
+            if (rect.bottom < -200 || rect.top > vh + 200) return;
+            if (velRatio < 0.008) {
+              cell.style.transform = 'translate3d(0px, 0px, 0px) scale(1)';
+              return;
+            }
+            const cellCenterY = rect.top + rect.height * 0.5;
+            const ny = Math.max(-1.2, Math.min(1.2, (cellCenterY - centerY) / (vh * 0.5)));
+            const nySq = Math.min(1, ny * ny);
+            const zDepth = -90 * velRatio * (1 - nySq);
+            const pullY = ny * 20 * velRatio;
+            cell.style.transform = `translate3d(0px, ${pullY.toFixed(1)}px, ${zDepth.toFixed(1)}px) scale(${dynScale.toFixed(3)})`;
+          });
+
+          // Three.js WebGL Curved Mesh Sync + Render
+          if (glRenderer && glScene && glCamera) {
+            let anyVisible = false;
+
+            // Sync 64x64 Corner-Lag Silk Morph Mesh (Zone 02 -> Zone 02.5)
+            if (typeof silkMesh !== 'undefined' && silkMesh && silkReady && silkSlot && silkHero) {
+              const p = silkState.p;
+              const sr = silkSlot.getBoundingClientRect();
+              const hr = silkHero.getBoundingClientRect();
+              const inView = (sr.bottom >= 0 && sr.top <= vh) || (hr.bottom >= 0 && hr.top <= vh);
+              if (inView && p > 0.01 && p < 0.96) {
+                anyVisible = true;
+                silkMesh.visible = true;
+                silkState.useWebGL = true;
+                silkHero.style.opacity = '0';
+                const sx = (sr.left + sr.width * 0.5) - vw * 0.5;
+                const sy = -((sr.top + sr.height * 0.5) - vh * 0.5);
+                const ex = (hr.left + hr.width * 0.5) - vw * 0.5;
+                const ey = -((hr.top + hr.height * 0.5) - vh * 0.5);
+                const easeP = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+                silkMat.uniforms.uProgress.value = p;
+                silkMat.uniforms.uStartRect.value.set(sx, sy, sr.width, sr.height);
+                silkMat.uniforms.uEndRect.value.set(ex, ey, hr.width, hr.height);
+                silkMat.uniforms.uSize.value.set(
+                  sr.width + (hr.width - sr.width) * easeP,
+                  sr.height + (hr.height - sr.height) * easeP
+                );
+              } else {
+                silkMesh.visible = false;
+                silkHero.style.opacity = p <= 0.01 ? '0' : '1';
+              }
+            }
+
+            glItems.forEach((item) => {
+              if (!item.ready) {
+                item.mesh.visible = false;
+                if (item.synced) {
+                  item.synced = false;
+                  item.el.classList.remove('webgl-synced');
+                }
+                return;
+              }
+              const rect = item.el.getBoundingClientRect();
+              if (rect.bottom < -200 || rect.top > vh + 200 || rect.width <= 0 || rect.height <= 0) {
+                item.mesh.visible = false;
+                if (item.synced) {
+                  item.synced = false;
+                  item.el.classList.remove('webgl-synced');
+                }
+                return;
+              }
+              anyVisible = true;
+              item.mesh.visible = true;
+              if (!item.synced) {
+                item.synced = true;
+                item.el.classList.add('webgl-synced');
+              }
+              const ny = Math.max(-1.2, Math.min(1.2, ((rect.top + rect.height * 0.5) - centerY) / (vh * 0.5)));
+              const w = rect.width;
+              const h = rect.height;
+
+              item.mesh.position.set(
+                (rect.left + w * 0.5) - vw * 0.5,
+                -((rect.top + h * 0.5) - vh * 0.5),
+                0
+              );
+              item.mesh.scale.set(w * dynScale, h * dynScale, w * dynScale);
+              item.mat.uniforms.uVelocity.value = currentVel;
+              item.mat.uniforms.uVelRatio.value = velRatio;
+              item.mat.uniforms.uNy.value = ny;
+              item.mat.uniforms.uSize.value.set(w * dynScale, h * dynScale);
+            });
+
+            if (anyVisible) {
+              if (webglCanvas.style.visibility !== 'visible') {
+                webglCanvas.style.visibility = 'visible';
+              }
+              glRenderer.render(glScene, glCamera);
+            } else {
+              if (webglCanvas.style.visibility !== 'hidden') {
+                webglCanvas.style.visibility = 'hidden';
+                glRenderer.clear();
+              }
+            }
+          }
+
+          requestAnimationFrame(tickKineticTape);
+        }
+
+        requestAnimationFrame(tickKineticTape);
+
+        // Zone Navigation Highlight
+        ['zone-hero', 'zone-intro', 'zone-tape'].forEach((zid) => {
+          const sec = document.getElementById(zid);
+          const link = document.querySelector(`[data-act-link="${zid}"]`);
+          if (!sec || !link) return;
+          ScrollTrigger.create({
+            trigger: sec,
+            start: 'top center',
+            end: 'bottom center',
+            onToggle: (self) => {
+              if (self.isActive) {
+                document.querySelectorAll('[data-act-link]').forEach((l) => {
+                  l.classList.remove('underline', 'decoration-[#1A34FF]', 'decoration-2', 'underline-offset-4');
+                });
+                link.classList.add('underline', 'decoration-[#1A34FF]', 'decoration-2', 'underline-offset-4');
+              }
+            }
+          });
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

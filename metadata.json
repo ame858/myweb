@@ -1,0 +1,8 @@
+{
+  "name": "SIGNAL // 2026 — Signal & Pop",
+  "description": "Lusion-inspired 3D WebGL, GSAP kinetic typography, and Neo-Brutalist interactive creative portfolio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
