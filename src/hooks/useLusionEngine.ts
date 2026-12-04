@@ -4,7 +4,16 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { drawSilkFrame } from '../utils/silkTexture';
+import { drawKineticReelFrame, getSharedReelTimeSec } from '../utils/kineticReelCanvas';
+import {
+  ZONE2_PEEL_CONFIG,
+  computeBioLineBeat,
+  computeHeadlineBeat,
+  computePillarBeat,
+  computeSilkTargetCenterY,
+  computeZone2ScrollState,
+  silkWhipEase,
+} from '../utils/zone2PeelChoreography';
 
 interface UseLusionEngineOptions {
   ribbonCanvasRef: React.RefObject<HTMLCanvasElement | null>;
@@ -99,7 +108,7 @@ export function useLusionEngine({
     // 2. Lenis Smooth Inertia + Scroll Progress
     let lenisProgress = 0;
     const lenis = new Lenis({
-      duration: 1.65,
+      duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     });
@@ -351,6 +360,7 @@ export function useLusionEngine({
         let mouseSmoothY = 0;
         let ribbonRaf = 0;
         let ribbonContextLost = false;
+        let ribbonWasVisible = false;
         let lastRibbonTime = performance.now();
         const _cameraLookTarget = new THREE.Vector3();
 
@@ -410,16 +420,16 @@ export function useLusionEngine({
 
               const activeLen = Math.max(0, targetHead - targetTail);
               const fadeIn = THREE.MathUtils.smoothstep(cycle, 0.0, 0.08);
-              const fadeOut = 1 - THREE.MathUtils.smoothstep(cycle, 0.88, 0.98);
+              const fadeOut = 1 - THREE.MathUtils.smoothstep(cycle, 0.72, 0.88);
               targetAlpha = activeLen > 0.005 ? fadeIn * fadeOut * 0.82 : 0;
 
               // Gently pan down along the curve as user transitions from Zone 2 reading into Zone 3 reel
               camY = THREE.MathUtils.lerp(1.4, -3.2, cycle);
             }
 
-            ribbonSmoothHead = THREE.MathUtils.damp(ribbonSmoothHead, targetHead, 9.5, dt);
-            ribbonSmoothTail = THREE.MathUtils.damp(ribbonSmoothTail, targetTail, 9.5, dt);
-            ribbonSmoothAlpha = THREE.MathUtils.damp(ribbonSmoothAlpha, targetAlpha, 10.0, dt);
+            ribbonSmoothHead = THREE.MathUtils.damp(ribbonSmoothHead, targetHead, 13.5, dt);
+            ribbonSmoothTail = THREE.MathUtils.damp(ribbonSmoothTail, targetTail, 13.5, dt);
+            ribbonSmoothAlpha = THREE.MathUtils.damp(ribbonSmoothAlpha, targetAlpha, 14.0, dt);
 
             const startSeg = Math.floor(ribbonSmoothTail * RIBBON_SEGMENTS);
             const endSeg = Math.ceil(ribbonSmoothHead * RIBBON_SEGMENTS);
@@ -427,9 +437,13 @@ export function useLusionEngine({
 
             if (ribbonSmoothAlpha < 0.01 || segCount <= 1) {
               ribbonMesh.visible = false;
-              rRenderer.clear();
+              if (ribbonWasVisible) {
+                ribbonWasVisible = false;
+                rRenderer.clear();
+              }
             } else {
               ribbonMesh.visible = true;
+              ribbonWasVisible = true;
               ribbonMat.opacity = ribbonSmoothAlpha;
 
               rCamera.position.set(
@@ -658,11 +672,7 @@ export function useLusionEngine({
     });
 
     // 5. Zone 02 Typography Beats (Diagonal Wipe + Line-by-Line Mask) + Zone 03 Silk Fullscreen Takeover + Zone 04 WebGL Cards
-    const SILK_CONFIG = {
-      maxDelay: 0.35,
-      waveDepth: 160.0,
-      sheenIntensity: 0.24,
-    };
+    const SILK_CONFIG = ZONE2_PEEL_CONFIG;
 
     const zoneIntro = document.getElementById('zone-intro');
     const introKickerRow = document.getElementById('intro-kicker-row');
@@ -672,6 +682,7 @@ export function useLusionEngine({
 
     const zoneReel = document.getElementById('zone-reel');
     const reelStickyStage = document.getElementById('reel-sticky-stage');
+    const reelTargetFrame = document.getElementById('reel-target-frame');
     const reelStageOverlay = document.getElementById('reel-stage-overlay');
     const reelFallbackCanvas = document.getElementById('reel-fallback-canvas');
     const silkSlot = document.getElementById('silk-peel-slot');
@@ -684,25 +695,18 @@ export function useLusionEngine({
 
       // Kicker strip fades in early & exits cleanly at end
       if (introKickerRow) {
-        const kIn = THREE.MathUtils.smoothstep(enterProg, 0.15, 0.75);
-        const kOut = 1 - THREE.MathUtils.smoothstep(pinProg, 0.72, 0.92);
+        const kIn = THREE.MathUtils.smoothstep(enterProg, 0.12, 0.62);
+        const kOut = 1 - THREE.MathUtils.smoothstep(pinProg, 0.56, 0.82);
         introKickerRow.style.opacity = (kIn * kOut).toFixed(3);
       }
 
-      // 1. Display Headlines: Diagonal Clip + Skew Reveal -> Hold -> Diagonal Wipe Exit
+      // 1. Display Headlines: Diagonal Clip + Skew Reveal -> Crisp Hold -> Rapid Diagonal Wipe Exit
       introDiagLines.forEach((el, idx) => {
-        const enterStart = 0.18 + idx * 0.14;
-        const enterEnd = Math.min(1, enterStart + 0.45);
-        const inT = THREE.MathUtils.smoothstep(enterProg, enterStart, enterEnd);
+        const { inT, outT, opacity: op } = computeHeadlineBeat(enterProg, pinProg, idx);
 
-        const outStart = 0.68 + idx * 0.055;
-        const outEnd = Math.min(1, outStart + 0.2);
-        const outT = THREE.MathUtils.smoothstep(pinProg, outStart, outEnd);
-
-        const tx = -36 * (1 - inT) + 64 * outT;
-        const ty = 26 * (1 - inT) - 44 * outT;
-        const sk = 11 * (1 - inT) - 13 * outT;
-        const op = inT * (1 - outT);
+        const tx = -32 * (1 - inT) + 54 * outT;
+        const ty = 22 * (1 - inT) - 38 * outT;
+        const sk = 9 * (1 - inT) - 11 * outT;
 
         const leftEdge = outT * 105;
         const rightEdge = inT * 115;
@@ -716,45 +720,28 @@ export function useLusionEngine({
         )}% 0%, ${bottomRight.toFixed(1)}% 100%, ${bottomLeft.toFixed(1)}% 100%)`;
       });
 
-      // 2. Bio Lines: Line-by-Line Masked Reveal from Bottom -> Hold -> Masked Slide-Out Upward
+      // 2. Bio Lines: Prompt Line-by-Line Masked Reveal -> Swift Masked Slide-Out Upward
       introBioLines.forEach((el, idx) => {
-        const inStart = 0.02 + idx * 0.085;
-        const inEnd = inStart + 0.18;
-        const inT =
-          enterProg > 0.85
-            ? THREE.MathUtils.smoothstep(pinProg + (enterProg - 0.85) * 0.4, inStart, inEnd)
-            : 0;
+        const { inT, outT, opacity: op } = computeBioLineBeat(enterProg, pinProg, idx);
 
-        const outStart = 0.66 + idx * 0.045;
-        const outEnd = outStart + 0.18;
-        const outT = THREE.MathUtils.smoothstep(pinProg, outStart, outEnd);
-
-        const yPct = (1 - inT) * 115 - outT * 118;
-        const op = inT * (1 - outT);
+        const yPct = (1 - inT) * 108 - outT * 114;
         el.style.transform = `translate3d(0, ${yPct.toFixed(1)}%, 0)`;
         el.style.opacity = op.toFixed(3);
       });
 
-      // 3. Pillar 01/02/03 Items: Staggered Masked Reveal -> Hold -> Masked Slide-Out
+      // 3. CTA Button: Prompt Masked Reveal -> Swift Slide-Out
       introPillarItems.forEach((el, idx) => {
-        const inStart = 0.22 + idx * 0.075;
-        const inEnd = inStart + 0.18;
-        const inT = THREE.MathUtils.smoothstep(pinProg, inStart, inEnd);
+        const { inT, outT, opacity: op } = computePillarBeat(enterProg, pinProg, idx);
 
-        const outStart = 0.70 + idx * 0.045;
-        const outEnd = outStart + 0.18;
-        const outT = THREE.MathUtils.smoothstep(pinProg, outStart, outEnd);
-
-        const yPx = (1 - inT) * 44 - outT * 38;
-        const op = inT * (1 - outT);
+        const yPx = (1 - inT) * 34 - outT * 32;
         el.style.transform = `translate3d(0, ${yPx.toFixed(1)}px, 0)`;
         el.style.opacity = op.toFixed(3);
       });
     };
 
-    const applySilkChoreography = (p: number) => {
+    const applySilkChoreography = (p: number, dockedAlpha: number) => {
       if (!silkSlot || !silkMedia) return;
-      const chromeFade = Math.min(1, Math.max(0, p / 0.22));
+      const chromeFade = Math.min(1, Math.max(0, p / 0.14));
       const exitAlpha = 1 - chromeFade;
       const exitOpacity = exitAlpha.toFixed(3);
 
@@ -769,15 +756,11 @@ export function useLusionEngine({
         silkSlot.style.transform = '';
         silkSlot.style.pointerEvents = 'auto';
       } else {
-        silkSlot.style.borderColor = `rgba(238, 216, 204, ${exitOpacity})`;
-        silkSlot.style.boxShadow =
-          exitAlpha > 0.02
-            ? `0 ${(14 * exitAlpha).toFixed(1)}px ${(32 * exitAlpha).toFixed(1)}px -10px rgba(176, 108, 86, ${(0.16 * exitAlpha).toFixed(3)}), 0 ${(5 * exitAlpha).toFixed(1)}px 0 rgba(235, 206, 191, ${(0.85 * exitAlpha).toFixed(3)})`
-            : 'none';
-        silkSlot.style.backgroundColor =
-          exitAlpha > 0.02 ? `rgba(255, 252, 249, ${exitOpacity})` : 'transparent';
+        silkSlot.style.borderColor = 'transparent';
+        silkSlot.style.boxShadow = 'none';
+        silkSlot.style.backgroundColor = 'transparent';
         silkSlot.style.transform = 'none';
-        silkSlot.style.pointerEvents = p > 0.1 ? 'none' : 'auto';
+        silkSlot.style.pointerEvents = p > 0.08 ? 'none' : 'auto';
       }
 
       if (silkState.useWebGL && p > 0.004) {
@@ -790,10 +773,18 @@ export function useLusionEngine({
         reelFallbackCanvas.style.opacity = silkState.useWebGL ? '0' : p.toFixed(3);
       }
 
+      const settledIn = THREE.MathUtils.smoothstep(p, 0.84, 0.99) * dockedAlpha;
       if (reelStageOverlay) {
-        const overlayIn = THREE.MathUtils.smoothstep(p, 0.78, 0.98);
-        reelStageOverlay.style.opacity = overlayIn.toFixed(3);
-        reelStageOverlay.style.transform = `translate3d(0px, ${((1 - overlayIn) * 20).toFixed(1)}px, 0px)`;
+        reelStageOverlay.style.opacity = settledIn.toFixed(3);
+        reelStageOverlay.style.transform = `translate3d(0px, ${((1 - settledIn) * 14).toFixed(1)}px, 0px)`;
+      }
+
+      if (reelTargetFrame) {
+        reelTargetFrame.style.pointerEvents = settledIn > 0.4 ? 'auto' : 'none';
+        reelTargetFrame.style.boxShadow =
+          settledIn > 0.02
+            ? `0 ${(28 * settledIn).toFixed(1)}px ${(64 * settledIn).toFixed(1)}px -18px rgba(74, 52, 46, ${(0.24 * settledIn).toFixed(3)}), 0 0 0 1.5px rgba(238, 216, 204, ${(0.85 * settledIn).toFixed(3)})`
+            : 'none';
       }
     };
 
@@ -820,7 +811,7 @@ export function useLusionEngine({
     };
 
     applyZone2Typography(0, 0);
-    applySilkChoreography(0);
+    applySilkChoreography(0, 0);
     applyFooterFade(0);
 
     const warpCells = Array.from(document.querySelectorAll<HTMLElement>('.lusion-warp-cell'));
@@ -863,6 +854,8 @@ export function useLusionEngine({
     let silkTexCanvas: HTMLCanvasElement | null = null;
     let silkTexCtx: CanvasRenderingContext2D | null = null;
     let silkCanvasTex: THREE.CanvasTexture | null = null;
+    let silkSourceCanvas: HTMLCanvasElement | null = null;
+    let silkSourceTex: THREE.CanvasTexture | null = null;
     let tapeGeo: THREE.PlaneGeometry | null = null;
     let silkGeo: THREE.PlaneGeometry | null = null;
     let webglContextLost = false;
@@ -878,7 +871,7 @@ export function useLusionEngine({
         ctx.fillStyle = '#4A342E';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '800 200px Syne, sans-serif';
+        ctx.font = '700 200px Fraunces, Georgia, serif';
         ctx.fillText(numText || '05', c.width * 0.5, c.height * 0.5);
       }
       const tex = new THREE.CanvasTexture(c);
@@ -889,13 +882,25 @@ export function useLusionEngine({
 
     if (webglCanvas && (webglTargets.length > 0 || silkMedia)) {
       try {
+        const isOverlaySoftwareGl = (() => {
+          const probe = document.createElement('canvas');
+          const gl = probe.getContext('webgl2');
+          if (!gl) return true;
+          const ext = gl.getExtension('WEBGL_debug_renderer_info');
+          const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+          const gpu = String(gl.getParameter(param));
+          gl.getExtension('WEBGL_lose_context')?.loseContext();
+          return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+        })();
         glRenderer = new THREE.WebGLRenderer({
           canvas: webglCanvas,
           alpha: true,
-          antialias: true,
+          antialias: !isOverlaySoftwareGl,
           powerPreference: 'high-performance',
         });
-        glRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        glRenderer.setPixelRatio(
+          isOverlaySoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2)
+        );
         glRenderer.setClearColor(0x000000, 0);
         glRenderer.clear();
         webglCanvas.style.visibility = 'hidden';
@@ -1081,18 +1086,32 @@ export function useLusionEngine({
           }
         });
 
-        // 64x64 Scroll-Driven Silk Peel Fullscreen Mesh + Animated Procedural CanvasTexture (Zone 3)
+        // 64x64 Scroll-Driven Silk Peel Fullscreen Mesh bound directly to #silk-source-canvas (Kinetic Manifesto Reel)
         if (silkSlot && silkMedia && reelStickyStage) {
-          silkTexCanvas = document.createElement('canvas');
-          silkTexCanvas.width = 1024;
-          silkTexCanvas.height = 576;
-          silkTexCtx = silkTexCanvas.getContext('2d');
-          if (silkTexCtx) {
-            drawSilkFrame(silkTexCtx, silkTexCanvas.width, silkTexCanvas.height, 0);
+          silkSourceCanvas = document.getElementById('silk-source-canvas') as HTMLCanvasElement | null;
+          if (silkSourceCanvas) {
+            silkSourceTex = new THREE.CanvasTexture(silkSourceCanvas);
+            silkSourceTex.minFilter = THREE.LinearFilter;
+            silkSourceTex.magFilter = THREE.LinearFilter;
+            silkSourceTex.generateMipmaps = false;
+          } else {
+            silkTexCanvas = document.createElement('canvas');
+            silkTexCanvas.width = 1280;
+            silkTexCanvas.height = 720;
+            silkTexCtx = silkTexCanvas.getContext('2d');
+            if (silkTexCtx) {
+              drawKineticReelFrame(
+                silkTexCtx,
+                silkTexCanvas.width,
+                silkTexCanvas.height,
+                getSharedReelTimeSec()
+              );
+            }
+            silkCanvasTex = new THREE.CanvasTexture(silkTexCanvas);
+            silkCanvasTex.minFilter = THREE.LinearFilter;
+            silkCanvasTex.magFilter = THREE.LinearFilter;
+            silkCanvasTex.generateMipmaps = false;
           }
-          silkCanvasTex = new THREE.CanvasTexture(silkTexCanvas);
-          silkCanvasTex.minFilter = THREE.LinearFilter;
-          silkCanvasTex.magFilter = THREE.LinearFilter;
 
           silkGeo = new THREE.PlaneGeometry(1, 1, 64, 64);
           const silkVertexShader = `
@@ -1102,34 +1121,68 @@ export function useLusionEngine({
             uniform float uMaxDelay;
             uniform float uWaveDepth;
             varying vec2 vUv;
-            varying vec3 vWorldPos;
+            varying vec3 vSmoothNormal;
             varying float vWaveStrength;
 
-            float easeInOutCubic(float t) {
-              return t < 0.5 ? 4.0 * t * t * t : 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0;
+            float silkWhipEase(float t) {
+              float inv = 1.0 - t;
+              float fastOut = 1.0 - inv * inv * inv;
+              float smoothS = t < 0.5 ? 2.0 * t * t : 1.0 - pow(-2.0 * t + 2.0, 2.0) / 2.0;
+              return fastOut * 0.45 + smoothS * 0.55;
+            }
+
+            vec3 evalSilkPos(vec2 pUv, out float outBell) {
+              // Lusion-style right-edge-leading silk sweep:
+              // Top-right (1,1) leads first, bottom-right (1,0) follows closely so the right edge fans tall,
+              // while left side (0,v) trails smoothly to create one pure, taut, sweeping concave arc.
+              float delayNorm = (1.0 - pUv.x) * 0.76 + (1.0 - pUv.y) * 0.24;
+              float delay = delayNorm * uMaxDelay;
+
+              float localProg = clamp(uProgress * (1.0 + uMaxDelay) - delay, 0.0, 1.0);
+              float eased = silkWhipEase(localProg);
+
+              vec2 startPos = uStartRect.xy + (pUv - 0.5) * uStartRect.zw;
+              vec2 endPos   = uEndRect.xy   + (pUv - 0.5) * uEndRect.zw;
+              vec2 posXY    = mix(startPos, endPos, eased);
+
+              float bell = sin(localProg * 3.14159265);
+              float globalBell = sin(clamp(uProgress, 0.0, 1.0) * 3.14159265);
+
+              // Single clean Lusion hammock/sail bend:
+              // Top edge gently dips across the middle & sweeps high to top-right;
+              // right side leans gracefully forward without pinching the vertical edges inward.
+              float archX = sin(pUv.x * 3.14159265);
+              float archY = sin(pUv.y * 3.14159265);
+              float topSag = -archX * pUv.y * 54.0 * globalBell;
+              float bottomSweep = -(pUv.x - 0.35) * (1.0 - pUv.y) * 58.0 * globalBell;
+              float rightSlantX = (pUv.y - 0.5) * (0.45 + 0.55 * pUv.x) * 86.0 * globalBell;
+              posXY.x += rightSlantX;
+              posXY.y += topSag + bottomSweep;
+
+              // Single sculptural Z-lift: leading right edge lifts closer to camera (natural perspective fan)
+              // while the center bows gently backward like a taut silk banner catching air.
+              float leadLift = (0.18 + 0.82 * pUv.x) * (0.72 + 0.28 * pUv.y);
+              float centerBow = -archX * (0.45 + 0.55 * archY) * 0.38;
+              float posZ = (leadLift + centerBow) * globalBell * uWaveDepth;
+
+              outBell = bell * globalBell;
+              return vec3(posXY, posZ);
             }
 
             void main() {
               vUv = uv;
-              // Diagonal corner-lag vertex delay
-              float delay = (uv.x * 0.6 + (1.0 - uv.y) * 0.4) * uMaxDelay;
-              float localProg = clamp((uProgress * (1.0 + uMaxDelay) - delay), 0.0, 1.0);
-              float eased = easeInOutCubic(localProg);
+              float centerBell = 0.0;
+              vec3 p0 = evalSilkPos(uv, centerBell);
 
-              vec2 startPos = uStartRect.xy + (uv - 0.5) * uStartRect.zw;
-              vec2 endPos   = uEndRect.xy   + (uv - 0.5) * uEndRect.zw;
-              vec2 posXY    = mix(startPos, endPos, eased);
+              float eps = 0.015;
+              float tmpB = 0.0;
+              vec3 pU = evalSilkPos(min(uv + vec2(eps, 0.0), vec2(1.0)), tmpB);
+              vec3 pV = evalSilkPos(min(uv + vec2(0.0, eps), vec2(1.0)), tmpB);
+              vec3 crossN = cross(pU - p0, pV - p0);
+              vSmoothNormal = length(crossN) > 0.0001 ? normalize(crossN) : vec3(0.0, 0.0, 1.0);
+              vWaveStrength = centerBell;
 
-              // Z-axis silk wave billow peaking mid-scroll and flattening completely at uProgress = 1
-              float bell = sin(localProg * 3.14159265);
-              float silkRipple = sin(uv.x * 4.5 + uv.y * 3.0 - uProgress * 5.0) * 0.35 + 0.65;
-              float posZ = bell * silkRipple * uWaveDepth;
-
-              vec3 finalPos = vec3(posXY, posZ);
-              vWorldPos = (modelMatrix * vec4(finalPos, 1.0)).xyz;
-              vWaveStrength = bell;
-
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(finalPos, 1.0);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(p0, 1.0);
             }
           `;
           const silkFragmentShader = `
@@ -1140,7 +1193,7 @@ export function useLusionEngine({
             uniform float uSheenIntensity;
             uniform vec3 uBgColor;
             varying vec2 vUv;
-            varying vec3 vWorldPos;
+            varying vec3 vSmoothNormal;
             varying float vWaveStrength;
 
             float roundedBoxSDF(vec2 centerPos, vec2 halfSize, float radius) {
@@ -1149,13 +1202,12 @@ export function useLusionEngine({
             }
 
             void main() {
-              // Real-time surface normals via dFdx/dFdy for specular silk sheen on folds
-              vec3 dPdx = dFdx(vWorldPos);
-              vec3 dPdy = dFdy(vWorldPos);
-              vec3 crossN = cross(dPdx, dPdy);
-              vec3 normal = length(crossN) > 0.0001 ? normalize(crossN) : vec3(0.0, 0.0, 1.0);
-              vec3 lightDir = normalize(vec3(0.38, 0.58, 1.0));
-              float sheen = pow(max(dot(normal, lightDir), 0.0), 12.0) * uSheenIntensity * vWaveStrength;
+              vec3 normal = normalize(vSmoothNormal);
+              vec3 keyLight = normalize(vec3(0.32, 0.48, 0.96));
+
+              // Clean, whisper-soft satin luster (keeps typography & palette pure like Lusion)
+              float satin = pow(max(dot(normal, keyLight), 0.0), 8.0) * uSheenIntensity * vWaveStrength;
+              float softDepth = 1.0 - (1.0 - clamp(abs(normal.z), 0.0, 1.0)) * 0.14 * vWaveStrength;
 
               float boxAspect = max(uSize.x, 1.0) / max(uSize.y, 1.0);
               vec2 cuv = vUv;
@@ -1166,15 +1218,15 @@ export function useLusionEngine({
               }
 
               vec4 texColor = texture2D(uTexture, clamp(cuv, 0.002, 0.998));
-              vec3 sheenTint = mix(vec3(1.0, 0.99, 0.97), vec3(1.0, 0.89, 0.72), 0.45) * sheen;
-              vec3 finalColor = mix(uBgColor, texColor.rgb, texColor.a) + sheenTint;
+              vec3 baseColor = mix(uBgColor, texColor.rgb, texColor.a) * softDepth;
+              vec3 pearlTint = vec3(1.0, 0.97, 0.94);
+              vec3 finalColor = baseColor + pearlTint * satin * (1.0 - baseColor * 0.55);
 
-              // Morph SDF rounded corners from 20px at start to 0px at fullscreen
-              float radius = mix(20.0, 0.0, smoothstep(0.45, 0.96, uProgress));
+              // Morph SDF rounded corners smoothly from 24px (Zone 2) to 28px (Zone 3 framed cinema stage)
+              float radius = mix(24.0, 28.0, smoothstep(0.35, 0.96, uProgress));
               vec2 pixelPos = (vUv - 0.5) * uSize;
               float dist = roundedBoxSDF(pixelPos, uSize * 0.5, radius);
-              float edgeAlpha = 1.0 - smoothstep(-1.0, 1.0, dist);
-              float alpha = mix(edgeAlpha, 1.0, smoothstep(0.92, 1.0, uProgress));
+              float alpha = 1.0 - smoothstep(-1.0, 1.0, dist);
               if (alpha < 0.01) discard;
 
               gl_FragColor = vec4(finalColor, alpha);
@@ -1185,7 +1237,7 @@ export function useLusionEngine({
             transparent: true,
             depthWrite: false,
             uniforms: {
-              uTexture: { value: silkCanvasTex },
+              uTexture: { value: silkSourceTex || silkCanvasTex },
               uProgress: { value: 0 },
               uStartRect: { value: new THREE.Vector4(0, 0, 360, 200) },
               uEndRect: { value: new THREE.Vector4(0, 0, window.innerWidth, window.innerHeight) },
@@ -1194,7 +1246,7 @@ export function useLusionEngine({
               uMaxDelay: { value: SILK_CONFIG.maxDelay },
               uWaveDepth: { value: SILK_CONFIG.waveDepth },
               uSheenIntensity: { value: SILK_CONFIG.sheenIntensity },
-              uBgColor: { value: new THREE.Color('#F5C4B8') },
+              uBgColor: { value: new THREE.Color('#341F1A') },
             },
             vertexShader: silkVertexShader,
             fragmentShader: silkFragmentShader,
@@ -1232,28 +1284,37 @@ export function useLusionEngine({
       const vh = window.innerHeight || 800;
       const centerY = vh * 0.5;
 
-      // 1. Synchronize Zone 2 Diagonal Title Wipes & Line-by-Line Masked Reading
-      if (zoneIntro) {
+      // 1 & 2. Synchronize Zone 2 Typography + Snappy Zone 2 -> Zone 3 Silk Peel
+      if (zoneIntro && zoneReel && reelStickyStage) {
         const zr = zoneIntro.getBoundingClientRect();
-        const enterProg = THREE.MathUtils.clamp((vh * 0.85 - zr.top) / (vh * 0.85), 0, 1);
-        const totalPinDist = Math.max(1, zr.height - vh);
-        const pinProg = THREE.MathUtils.clamp(-zr.top / totalPinDist, 0, 1);
-        applyZone2Typography(enterProg, pinProg);
-      }
-
-      // 2. Synchronize Zone 2 -> Zone 3 Silk Peel (peels from Zone 2 mini-screen as Zone 3 enters, reaches fullscreen right at full Zone 3 entry)
-      if (zoneReel && reelStickyStage) {
         const rr = zoneReel.getBoundingClientRect();
-        const targetSilkP = THREE.MathUtils.clamp(
-          (vh * 0.96 - rr.top) / Math.max(1, vh * 0.94),
-          0,
-          1
+        const { enterProg, pinProg, targetSilkP, dockedAlpha } = computeZone2ScrollState({
+          introTop: zr.top,
+          introHeight: zr.height,
+          reelTop: rr.top,
+          viewportHeight: vh,
+        });
+        applyZone2Typography(enterProg, pinProg);
+
+        silkState.p = THREE.MathUtils.damp(
+          silkState.p,
+          targetSilkP,
+          ZONE2_PEEL_CONFIG.silkDampLambda,
+          dt
         );
-        silkState.p = THREE.MathUtils.damp(silkState.p, targetSilkP, 18, dt);
-        if (Math.abs(silkState.p - targetSilkP) < 0.001) {
+        if (Math.abs(silkState.p - targetSilkP) < 0.0005) {
           silkState.p = targetSilkP;
         }
-        applySilkChoreography(silkState.p);
+        applySilkChoreography(silkState.p, dockedAlpha);
+      } else if (zoneIntro) {
+        const zr = zoneIntro.getBoundingClientRect();
+        const { enterProg, pinProg } = computeZone2ScrollState({
+          introTop: zr.top,
+          introHeight: zr.height,
+          reelTop: vh * 2,
+          viewportHeight: vh,
+        });
+        applyZone2Typography(enterProg, pinProg);
       }
 
       // 3. Synchronize Zone 5 Footer Fade-In / Fade-Out with continuous scroll
@@ -1307,12 +1368,22 @@ export function useLusionEngine({
               silkMedia.style.opacity = '0';
             }
 
-            if (silkTexCtx && silkTexCanvas && silkCanvasTex) {
-              drawSilkFrame(
+            if (silkSourceCanvas && silkSourceTex) {
+              if (silkMat.uniforms.uTexture.value !== silkSourceTex) {
+                silkMat.uniforms.uTexture.value = silkSourceTex;
+              }
+              silkMat.uniforms.uTexAspect.value =
+                silkSourceCanvas.width / Math.max(1, silkSourceCanvas.height);
+              silkSourceTex.needsUpdate = true;
+            } else if (silkTexCtx && silkTexCanvas && silkCanvasTex) {
+              if (silkMat.uniforms.uTexture.value !== silkCanvasTex) {
+                silkMat.uniforms.uTexture.value = silkCanvasTex;
+              }
+              drawKineticReelFrame(
                 silkTexCtx,
                 silkTexCanvas.width,
                 silkTexCanvas.height,
-                (now - silkStartTime) / 1000
+                getSharedReelTimeSec(now)
               );
               silkCanvasTex.needsUpdate = true;
             }
@@ -1321,13 +1392,19 @@ export function useLusionEngine({
             const sx = mr.left + mr.width * 0.5 - vw * 0.5;
             const sy = -(mr.top + mr.height * 0.5 - vh * 0.5);
 
-            // End target is full 100vw x 100vh sticky stage centered on viewport (glides upward cleanly into Gallery)
-            const ex = stageRect.left + stageRect.width * 0.5 - vw * 0.5;
-            const ey = -(stageRect.top + stageRect.height * 0.5 - vh * 0.5);
-            const ew = vw;
-            const eh = vh;
+            // End target is centered in viewport while approaching (no downward dip!), and tracks #reel-target-frame once docked / exiting
+            const targetRect = (reelTargetFrame || reelStickyStage).getBoundingClientRect();
+            const ex = targetRect.left + targetRect.width * 0.5 - vw * 0.5;
+            const ey = computeSilkTargetCenterY(
+              stageRect.top,
+              targetRect.top,
+              targetRect.height,
+              vh
+            );
+            const ew = targetRect.width;
+            const eh = targetRect.height;
 
-            const easeP = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+            const easeP = silkWhipEase(p);
             silkMat.uniforms.uProgress.value = p;
             silkMat.uniforms.uStartRect.value.set(sx, sy, mr.width, mr.height);
             silkMat.uniforms.uEndRect.value.set(ex, ey, ew, eh);
@@ -1421,6 +1498,7 @@ export function useLusionEngine({
       if (tapeGeo) tapeGeo.dispose();
       if (silkGeo) silkGeo.dispose();
       if (silkCanvasTex) silkCanvasTex.dispose();
+      if (silkSourceTex) silkSourceTex.dispose();
       if (silkMat) silkMat.dispose();
       if (glRenderer) glRenderer.dispose();
       cleanupFns.forEach((fn) => fn());

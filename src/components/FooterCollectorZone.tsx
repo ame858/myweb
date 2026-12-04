@@ -39,7 +39,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
           <div
             id="collector-bin"
             ref={binRef}
-            className="relative w-full min-h-[340px] sm:min-h-[400px] flex flex-col items-center justify-end pb-3 overflow-visible"
+            className="relative w-full min-h-[380px] sm:min-h-[430px] flex flex-col items-center justify-end pb-3 overflow-visible"
           >
             {/* Reduced-motion accessible pyramid stack fallback */}
             <div className="hidden motion-reduce:flex relative z-10 flex-col items-center gap-1 mb-3">
@@ -71,12 +71,12 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
             {/* Warm Sculptural Biscuit Plinth + Ambient Floor Shadow */}
             <div
               id="footer-pedestal-wrap"
-              className="relative z-10 w-[88%] max-w-[440px] flex flex-col items-center will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
+              className="relative z-10 w-[92%] max-w-[480px] flex flex-col items-center will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
             >
               <div
                 id="stack-pedestal-platform"
                 aria-hidden="true"
-                className="relative w-full h-9 rounded-full bg-gradient-to-b from-[#FFE0C8] via-[#F9BC95] to-[#EB9D73] border-2 border-[#4A342E]/15 shadow-[0_7px_0_#D18762,0_22px_36px_-10px_rgba(164,96,78,0.34)] flex items-center justify-center"
+                className="w-full h-9 rounded-full bg-gradient-to-b from-[#FFE0C8] via-[#F9BC95] to-[#EB9D73] border-2 border-[#4A342E]/15 shadow-[0_7px_0_#D18762,0_22px_36px_-10px_rgba(164,96,78,0.34)] flex items-center justify-center"
               >
                 <div className="w-[84%] h-1.5 rounded-full bg-[#FFFDF9]/65 -translate-y-1.5" />
               </div>
@@ -88,7 +88,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
           </div>
         </div>
 
-        {/* RIGHT HALF: Frameless Editorial Contact Composition (Scroll-Driven Fade In/Out) */}
+        {/* RIGHT HALF: Frameless Editorial Contact Composition */}
         <div
           id="footer-contact-panel"
           className="lg:col-span-6 flex flex-col justify-end gap-gutter-lg text-left pb-4 lg:pl-8"
@@ -107,13 +107,13 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
           >
             <h2
               data-design-text-token="display-lg"
-              className="font-headline font-extrabold text-display-lg-mobile md:text-display-lg text-[#4A342E] uppercase tracking-tight leading-[0.95]"
+              className="font-headline font-bold text-display-lg-mobile md:text-display-lg text-[#4A342E] uppercase tracking-tight leading-[0.98]"
             >
               LET&apos;S MAKE
             </h2>
             <p
               data-design-text-token="display-lg"
-              className="font-headline font-extrabold text-display-lg-mobile md:text-display-lg text-[#E46B78] uppercase tracking-tight leading-[0.95]"
+              className="font-headline font-semibold italic text-display-lg-mobile md:text-display-lg text-[#E46B78] uppercase tracking-tight leading-[0.98]"
             >
               SOMETHING SWEET.
             </p>
@@ -144,7 +144,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
 
           <div
             data-footer-fade="3"
-            className="footer-fade-item flex flex-wrap items-center gap-x-8 gap-y-3 pt-gutter-md border-t border-[#EED8CC] will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
+            className="footer-fade-item flex flex-wrap items-center gap-x-7 gap-y-3 pt-gutter-md border-t border-[#EED8CC] will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
           >
             <a
               href="https://github.com/myuname"

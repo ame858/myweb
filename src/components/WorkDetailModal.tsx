@@ -1,14 +1,26 @@
 import React, { useEffect } from 'react';
 import { WorkItem } from '../data/portfolioData';
-import { ResilientImage } from './ResilientImage';
+import { OvenPreheatState } from '../utils/vitrineLab';
+import { KineticReelPlayer } from './KineticReelPlayer';
+import { OvenTeaserStage, VitrineToyStage } from './VitrineToys';
 
 interface WorkDetailModalProps {
   work: WorkItem | null;
   onClose: () => void;
   onNavigate?: (direction: 'prev' | 'next') => void;
+  preheatState?: OvenPreheatState;
+  onNudgeOven?: (workIndex: string) => void;
+  onOpenContact?: () => void;
 }
 
-export const WorkDetailModal: React.FC<WorkDetailModalProps> = ({ work, onClose, onNavigate }) => {
+export const WorkDetailModal: React.FC<WorkDetailModalProps> = ({
+  work,
+  onClose,
+  onNavigate,
+  preheatState,
+  onNudgeOven,
+  onOpenContact,
+}) => {
   useEffect(() => {
     if (!work) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -21,6 +33,8 @@ export const WorkDetailModal: React.FC<WorkDetailModalProps> = ({ work, onClose,
   }, [work, onClose, onNavigate]);
 
   if (!work) return null;
+
+  const currentPreheat: OvenPreheatState = preheatState ?? { nudges: 0, userNudged: false };
 
   return (
     <div
@@ -44,53 +58,88 @@ export const WorkDetailModal: React.FC<WorkDetailModalProps> = ({ work, onClose,
           <button
             type="button"
             onClick={onClose}
-            aria-label="关闭作品详情"
+            aria-label="关闭橱窗详情"
             className="neo-btn px-4 py-1.5 rounded-full bg-[#FFFCF9] text-[#4A342E] font-mono text-mono-sm font-bold cursor-pointer"
           >
             CLOSE ✕
           </button>
         </div>
 
-        {/* Media Viewport */}
+        {/* Interactive Stage Viewport */}
         <div className="p-4 pb-0">
           <div
-            className="relative w-full h-64 sm:h-80 md:h-[380px] rounded-[22px] border-2 border-[#EED8CC] overflow-hidden flex items-center justify-center"
+            className={`relative w-full rounded-[22px] border-2 ${
+              work.status === 'oven' ? 'border-dashed border-[#DFC2B4]' : 'border-[#EED8CC]'
+            } overflow-hidden flex items-center justify-center ${
+              work.kind === 'kinetic-reel'
+                ? 'h-auto'
+                : work.kind === 'cinema-film'
+                  ? 'aspect-video'
+                  : 'h-72 sm:h-80 md:h-[380px]'
+            }`}
             style={{ backgroundColor: work.bgHex }}
           >
-            {work.kind === 'cover' && work.imageSrc ? (
-              <ResilientImage
-                src={work.imageSrc}
-                alt={work.imageAlt || work.title}
-                fallbackLabel={work.title}
+            {work.kind === 'cinema-film' && work.videoSrc ? (
+              <video
+                src={work.videoSrc}
+                autoPlay
+                loop
+                playsInline
+                controls
+                aria-label={work.imageAlt || work.title}
                 className="w-full h-full object-cover"
               />
+            ) : work.kind === 'kinetic-reel' ? (
+              <KineticReelPlayer />
+            ) : work.kind === 'vitrine-toy' && work.toyKind ? (
+              <VitrineToyStage toyKind={work.toyKind} expanded />
             ) : (
-              <span
-                className={`font-headline text-[120px] leading-none select-none ${
-                  work.posterTextClass || 'text-[#4A342E]'
-                }`}
-              >
-                {work.posterNum}
-              </span>
+              <OvenTeaserStage
+                work={work}
+                preheatState={currentPreheat}
+                onNudge={() => onNudgeOven?.(work.index)}
+                expanded
+              />
             )}
           </div>
         </div>
 
-        {/* Details & Navigation */}
-        <div className="p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md overflow-y-auto">
+        {/* Details, Recipe Note & Navigation */}
+        <div className="p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-sm overflow-y-auto">
           <div className="flex flex-col md:flex-row md:items-baseline justify-between gap-gutter-sm">
-            <h3 id="work-modal-title" className="font-headline text-headline-lg-mobile md:text-headline-lg text-[#4A342E]">
-              {work.title}
-            </h3>
-            <span className="font-mono text-mono-sm font-bold text-[#C94F5D]">{work.role}</span>
+            <div>
+              <h3
+                id="work-modal-title"
+                className="font-headline text-headline-lg-mobile md:text-headline-lg text-[#4A342E] whitespace-nowrap"
+              >
+                {work.title}
+              </h3>
+              <p className="font-body text-sm text-[#876960] mt-0.5">{work.subtitleCn}</p>
+            </div>
+            <span className="font-mono text-mono-sm font-bold text-[#C94F5D] whitespace-nowrap shrink-0">
+              {work.role}
+            </span>
           </div>
 
-          <p className="font-body text-body-md text-[#4A342E]">{work.summary}</p>
+          <p className="font-body text-body-md text-[#4A342E] leading-relaxed">{work.summary}</p>
+
+          {work.recipeNote && (
+            <div className="rounded-2xl bg-[#FFF6EE] border border-[#EED8CC] px-4 py-3 text-sm font-body text-[#6E534B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>{work.recipeNote}</span>
+              {onOpenContact && (
+                <button
+                  type="button"
+                  onClick={onOpenContact}
+                  className="neo-btn shrink-0 px-4 py-1.5 rounded-full bg-[#E46B78] text-[#FFF8F3] font-mono text-mono-sm font-bold cursor-pointer"
+                >
+                  WRITE A NOTE →
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t-2 border-[#EED8CC]">
-            <div className="font-mono text-mono-sm text-[#876960]">
-              {work.stack.join(' · ')}
-            </div>
+            <div className="font-mono text-mono-sm text-[#876960]">{work.stack.join(' · ')}</div>
             {onNavigate && (
               <div className="flex items-center gap-gutter-sm">
                 <button

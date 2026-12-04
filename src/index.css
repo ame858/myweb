@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Syne", sans-serif;
-  --font-headline: "Syne", sans-serif;
-  --font-title: "Overpass", sans-serif;
-  --font-body: "Overpass", sans-serif;
-  --font-label: "Overpass", sans-serif;
-  --font-mono: "Azeret Mono", monospace;
+  --font-display: "Fraunces", "Noto Sans SC", Georgia, serif;
+  --font-headline: "Fraunces", "Noto Sans SC", Georgia, serif;
+  --font-title: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
+  --font-body: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
+  --font-label: "Plus Jakarta Sans", "Noto Sans SC", sans-serif;
+  --font-mono: "DM Mono", "Noto Sans SC", monospace;
 
   --color-macaron-cream: #FFF8F3;
   --color-macaron-surface: #FFFCF9;
@@ -28,116 +28,122 @@
   --spacing-page-margin: 24px;
 }
 
-/* Design Token Type Scale */
+/* Parisian Patisserie Editorial Display Axes & Type Scale */
+.font-display,
+.font-headline {
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
 .text-display-xl {
-  font-size: 72px;
-  line-height: 76px;
-  letter-spacing: -2px;
-  font-weight: 800;
+  font-size: 76px;
+  line-height: 78px;
+  letter-spacing: -0.025em;
+  font-weight: 700;
 }
 .text-display-xl-mobile {
-  font-size: 32px;
-  line-height: 38px;
-  letter-spacing: -0.5px;
-  font-weight: 800;
+  font-size: 36px;
+  line-height: 40px;
+  letter-spacing: -0.02em;
+  font-weight: 700;
 }
 .text-display-lg {
-  font-size: 56px;
-  line-height: 62px;
-  letter-spacing: -1.5px;
-  font-weight: 800;
+  font-size: 60px;
+  line-height: 64px;
+  letter-spacing: -0.025em;
+  font-weight: 700;
 }
 .text-display-lg-mobile {
-  font-size: 32px;
+  font-size: 34px;
   line-height: 38px;
-  letter-spacing: -0.5px;
-  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-weight: 700;
 }
 .text-headline-lg {
   font-size: 36px;
   line-height: 42px;
-  letter-spacing: -0.75px;
-  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-weight: 700;
 }
 .text-headline-lg-mobile {
-  font-size: 28px;
-  line-height: 34px;
-  letter-spacing: -0.5px;
-  font-weight: 800;
+  font-size: 26px;
+  line-height: 32px;
+  letter-spacing: -0.015em;
+  font-weight: 700;
 }
 .text-headline-md {
   font-size: 24px;
   line-height: 32px;
-  letter-spacing: -0.25px;
+  letter-spacing: -0.015em;
   font-weight: 700;
 }
 .text-title-lg {
   font-size: 20px;
   line-height: 28px;
-  letter-spacing: 0px;
-  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-weight: 600;
 }
 .text-title-md {
   font-size: 16px;
   line-height: 24px;
   letter-spacing: 0px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .text-body-lg {
-  font-size: 18px;
-  line-height: 28px;
-  letter-spacing: 0px;
+  font-size: 17px;
+  line-height: 30px;
+  letter-spacing: 0.015em;
   font-weight: 400;
 }
 .text-body-md {
-  font-size: 15px;
+  font-size: 14.5px;
   line-height: 24px;
-  letter-spacing: 0px;
+  letter-spacing: 0.012em;
   font-weight: 400;
 }
 .text-label-lg {
   font-size: 14px;
   line-height: 20px;
-  letter-spacing: 0.2px;
-  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-weight: 600;
 }
 .text-label-sm {
   font-size: 12px;
   line-height: 16px;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.04em;
   font-weight: 600;
 }
 .text-mono-md {
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 20px;
-  letter-spacing: 0px;
+  letter-spacing: 0.03em;
   font-weight: 500;
 }
 .text-mono-sm {
   font-size: 12px;
   line-height: 16px;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.05em;
   font-weight: 500;
 }
 
 @media (min-width: 768px) {
   .md\:text-display-xl {
-    font-size: 72px;
-    line-height: 76px;
-    letter-spacing: -2px;
-    font-weight: 800;
+    font-size: 76px;
+    line-height: 78px;
+    letter-spacing: -0.025em;
+    font-weight: 700;
   }
   .md\:text-display-lg {
-    font-size: 56px;
-    line-height: 62px;
-    letter-spacing: -1.5px;
-    font-weight: 800;
+    font-size: 60px;
+    line-height: 64px;
+    letter-spacing: -0.025em;
+    font-weight: 700;
   }
   .md\:text-headline-lg {
     font-size: 36px;
     line-height: 42px;
-    letter-spacing: -0.75px;
-    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-weight: 700;
   }
 }
 
@@ -211,9 +217,9 @@ html.lenis body {
     height 240ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 200ms ease,
     box-shadow 200ms ease;
-  font-family: "Azeret Mono", monospace;
+  font-family: "DM Mono", monospace;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
 }
 
@@ -386,9 +392,9 @@ html.lenis body {
 }
 
 .intro-display {
-  font-size: clamp(1.85rem, 4.6vw, 4.45rem);
-  line-height: 0.92;
-  letter-spacing: -0.04em;
+  font-size: clamp(3.15rem, 8.6vw, 8.6rem);
+  line-height: 0.96;
+  letter-spacing: -0.032em;
   white-space: nowrap;
 }
 

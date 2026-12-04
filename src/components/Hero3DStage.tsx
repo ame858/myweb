@@ -5,21 +5,28 @@ import {
   createCreativeLetterGeometry,
   MACARON_LETTER_PALETTES,
 } from '../utils/creative3DLetters';
+import {
+  STACK_PLATFORM_POSES,
+  computeFooterSlotTarget,
+  computePedestalLayout,
+  shortestAngleDiff,
+  shouldEnterFooterMode,
+  stepFooterLetterPhysics,
+  type StackPlatformPose,
+} from '../utils/footerStackPhysics';
+import {
+  computeHeroArcLayout,
+  computeHeroDropBoundsAtZ,
+} from '../utils/heroArcLayout';
+import {
+  computeMacaronStageLayout,
+  createPatisserieMacaron,
+} from '../utils/patisserieMacaron';
 
 interface Hero3DStageProps {
   userName: string;
   joltTick: number;
   onAssembledCountChange?: (count: number) => void;
-}
-
-interface StackPlatformPose {
-  tier: 0 | 1 | 2;
-  xUnits: number;
-  yUnits: number;
-  zOffset: number;
-  rx: number;
-  ry: number;
-  rz: number;
 }
 
 interface LetterNode {
@@ -53,71 +60,18 @@ interface LetterNode {
   stackPose: StackPlatformPose;
   wasFalling: boolean;
   footerInitialized: boolean;
-  footerClearedSlot: boolean;
+  lastSlotFloorY: number | null;
+  isSettledOnFloor: boolean;
   footerTargetRx: number;
   footerTargetRy: number;
   footerTargetRz: number;
   pushCooldown: number;
 }
 
-// 3-Tier Pyramid Stack resting on the single Footer Biscuit Platform:
-// Tier 0 (base 4: M Y U N) -> Tier 1 (middle 2: A M) -> Tier 2 (crown: E)
-const STACK_PLATFORM_POSES: StackPlatformPose[] = [
-  { tier: 0, xUnits: -1.72, yUnits: 0.66, zOffset: 48, rx: 0.05, ry: 0.14, rz: -0.08 },
-  { tier: 0, xUnits: -0.58, yUnits: 0.66, zOffset: 62, rx: -0.04, ry: -0.12, rz: 0.06 },
-  { tier: 0, xUnits: 0.58, yUnits: 0.66, zOffset: 54, rx: 0.04, ry: 0.15, rz: -0.06 },
-  { tier: 0, xUnits: 1.72, yUnits: 0.66, zOffset: 60, rx: -0.05, ry: -0.14, rz: 0.09 },
-  { tier: 1, xUnits: -0.68, yUnits: 1.92, zOffset: 68, rx: -0.06, ry: -0.18, rz: 0.1 },
-  { tier: 1, xUnits: 0.68, yUnits: 1.92, zOffset: 76, rx: 0.06, ry: 0.16, rz: -0.1 },
-  { tier: 2, xUnits: 0.0, yUnits: 3.12, zOffset: 84, rx: 0.05, ry: 0.12, rz: -0.07 },
-];
-
 // Pre-allocated scratch helpers outside animation loop
 const _pointerNdc = new THREE.Vector2(0, 0);
 const _pointerView = new THREE.Vector2(0, 0);
 const _raycaster = new THREE.Raycaster();
-
-function createMacaronShellGeometry(radius: number, height: number): THREE.LatheGeometry {
-  const pts: THREE.Vector2[] = [];
-  pts.push(new THREE.Vector2(0, 0));
-  pts.push(new THREE.Vector2(radius * 0.88, 0));
-  pts.push(new THREE.Vector2(radius * 0.96, height * 0.12));
-  pts.push(new THREE.Vector2(radius * 0.99, height * 0.24));
-  pts.push(new THREE.Vector2(radius * 0.94, height * 0.34));
-  const domeSteps = 14;
-  for (let i = 0; i <= domeSteps; i++) {
-    const t = i / domeSteps;
-    const angle = t * (Math.PI * 0.5);
-    const r = Math.cos(angle) * radius * 0.94;
-    const y = height * 0.34 + Math.sin(angle) * (height * 0.66);
-    pts.push(new THREE.Vector2(Math.max(0, r), y));
-  }
-  const geo = new THREE.LatheGeometry(pts, 56);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function createCreamFillingGeometry(radius: number, thickness: number): THREE.LatheGeometry {
-  const pts: THREE.Vector2[] = [
-    new THREE.Vector2(0, -thickness * 0.5),
-    new THREE.Vector2(radius * 0.82, -thickness * 0.5),
-    new THREE.Vector2(radius * 0.98, -thickness * 0.28),
-    new THREE.Vector2(radius * 1.03, 0),
-    new THREE.Vector2(radius * 0.98, thickness * 0.28),
-    new THREE.Vector2(radius * 0.82, thickness * 0.5),
-    new THREE.Vector2(0, thickness * 0.5),
-  ];
-  const geo = new THREE.LatheGeometry(pts, 52);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-function shortestAngleDiff(current: number, target: number): number {
-  let diff = (target - current) % (Math.PI * 2);
-  if (diff > Math.PI) diff -= Math.PI * 2;
-  if (diff < -Math.PI) diff += Math.PI * 2;
-  return diff;
-}
 
 export const Hero3DStage: React.FC<Hero3DStageProps> = ({
   userName,
@@ -228,171 +182,33 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     const materials: THREE.Material[] = [];
 
     // =========================================================================
-    // 1. GIANT 3D WARM MACARON SCULPTURE
+    // 1. ENLARGED PARISIAN PATISSERIE 3D MACARON SCULPTURE
     // =========================================================================
-    const macaronRoot = new THREE.Group();
-    scene.add(macaronRoot);
-
-    const macaronStack = new THREE.Group();
-    macaronRoot.add(macaronStack);
-
-    const shellGeo = createMacaronShellGeometry(1.52, 0.68);
-    const creamGeo = createCreamFillingGeometry(1.44, 0.44);
-    const haloGeo = new THREE.TorusGeometry(2.15, 0.14, 32, 96);
-    const smallTorusGeo = new THREE.TorusGeometry(0.42, 0.14, 24, 48);
-    const orbGeo = new THREE.SphereGeometry(0.32, 32, 32);
-    const capsuleGeo = new THREE.CapsuleGeometry(0.14, 0.32, 12, 24);
-    const shadowGeo = new THREE.PlaneGeometry(4.6, 4.6);
-    geometries.push(shellGeo, creamGeo, haloGeo, smallTorusGeo, orbGeo, capsuleGeo, shadowGeo);
-
-    const strawberryMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#FFB0AA'),
-      roughness: 0.44,
-      metalness: 0.0,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.32,
-      sheen: 0.68,
-      sheenRoughness: 0.52,
-      sheenColor: new THREE.Color('#FFF0EA'),
-      envMapIntensity: 0.92,
-    });
-    const creamMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#FFFCF7'),
-      roughness: 0.22,
-      metalness: 0.0,
-      clearcoat: 0.62,
-      clearcoatRoughness: 0.16,
-      envMapIntensity: 1.05,
-    });
-    const apricotMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#FFD2B3'),
-      roughness: 0.44,
-      metalness: 0.0,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.32,
-      sheen: 0.68,
-      sheenRoughness: 0.52,
-      sheenColor: new THREE.Color('#FFF4EC'),
-      envMapIntensity: 0.92,
-    });
-    const butterGlazeMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#FFE496'),
-      roughness: 0.13,
-      metalness: 0.04,
-      clearcoat: 0.94,
-      clearcoatRoughness: 0.09,
-      iridescence: 0.36,
-      iridescenceIOR: 1.32,
-      envMapIntensity: 1.28,
-    });
-    const rosePearlMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#F79EA6'),
-      roughness: 0.15,
-      metalness: 0.02,
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.11,
-      envMapIntensity: 1.22,
-    });
-    const caramelMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color('#F5B890'),
-      roughness: 0.2,
-      metalness: 0.04,
-      clearcoat: 0.74,
-      clearcoatRoughness: 0.14,
-      envMapIntensity: 1.12,
-    });
-    materials.push(
-      strawberryMat,
-      creamMat,
-      apricotMat,
-      butterGlazeMat,
-      rosePearlMat,
-      caramelMat
-    );
-
-    const topShell = new THREE.Mesh(shellGeo, strawberryMat);
-    topShell.position.set(0, 0.22, 0);
-    topShell.layers.enable(1);
-    macaronStack.add(topShell);
-
-    const filling = new THREE.Mesh(creamGeo, creamMat);
-    filling.position.set(0, 0, 0);
-    filling.layers.enable(1);
-    macaronStack.add(filling);
-
-    const bottomShell = new THREE.Mesh(shellGeo, apricotMat);
-    bottomShell.rotation.x = Math.PI;
-    bottomShell.position.set(0, -0.22, 0);
-    bottomShell.layers.enable(1);
-    macaronStack.add(bottomShell);
-
-    macaronStack.rotation.set(0.32, -0.28, -0.14);
-
-    const haloRing = new THREE.Mesh(haloGeo, butterGlazeMat);
-    haloRing.rotation.set(Math.PI * 0.36, 0.22, -0.35);
-    haloRing.layers.enable(1);
-    macaronRoot.add(haloRing);
-
-    const satelliteGroup = new THREE.Group();
-    macaronRoot.add(satelliteGroup);
-
-    const roseOrb = new THREE.Mesh(orbGeo, rosePearlMat);
-    roseOrb.position.set(-2.25, 0.85, 0.72);
-    satelliteGroup.add(roseOrb);
-
-    const miniRing = new THREE.Mesh(smallTorusGeo, creamMat);
-    miniRing.position.set(2.2, -0.58, 0.65);
-    miniRing.rotation.set(0.6, 0.8, 0.3);
-    satelliteGroup.add(miniRing);
-
-    const sprinkleA = new THREE.Mesh(capsuleGeo, caramelMat);
-    sprinkleA.position.set(1.82, 1.15, -0.42);
-    sprinkleA.rotation.set(0.5, 0.3, 0.9);
-    satelliteGroup.add(sprinkleA);
-
-    const sprinkleB = new THREE.Mesh(capsuleGeo, butterGlazeMat);
-    sprinkleB.position.set(-1.72, -1.02, 0.48);
-    sprinkleB.rotation.set(-0.4, 0.6, -0.7);
-    satelliteGroup.add(sprinkleB);
-
-    const shadowCanvas = document.createElement('canvas');
-    shadowCanvas.width = 256;
-    shadowCanvas.height = 256;
-    const sCtx = shadowCanvas.getContext('2d');
-    if (sCtx) {
-      const grad = sCtx.createRadialGradient(128, 128, 14, 128, 128, 124);
-      grad.addColorStop(0, 'rgba(164, 96, 78, 0.26)');
-      grad.addColorStop(0.52, 'rgba(186, 118, 98, 0.09)');
-      grad.addColorStop(1, 'rgba(255, 248, 243, 0)');
-      sCtx.fillStyle = grad;
-      sCtx.fillRect(0, 0, 256, 256);
-    }
-    const shadowTex = new THREE.CanvasTexture(shadowCanvas);
-    shadowTex.colorSpace = THREE.SRGBColorSpace;
-    const shadowMat = new THREE.MeshBasicMaterial({
-      map: shadowTex,
-      transparent: true,
-      depthWrite: false,
-    });
-    materials.push(shadowMat);
-
-    const contactShadow = new THREE.Mesh(shadowGeo, shadowMat);
-    contactShadow.rotation.x = -Math.PI * 0.5;
-    contactShadow.position.set(0, -1.85, 0);
-    macaronRoot.add(contactShadow);
+    const macaron = createPatisserieMacaron(renderer.capabilities.getMaxAnisotropy());
+    scene.add(macaron.root);
 
     // =========================================================================
     // 2. CREATIVE THICK GLOSSY 3D MYUNAME LETTERS (Deep Cocoa + Pistachio)
     // =========================================================================
     const chars = Array.from(userName.toUpperCase());
-    const frontZPattern = [158, 186, 166, 198, 170, 184, 154];
-    const yWavePattern = [-24, 14, -18, 20, -16, 12, -26];
-    const yawPattern = [-0.16, 0.1, -0.08, 0.05, 0.11, -0.09, 0.16];
-    const tiltPattern = [-0.07, 0.06, -0.04, 0.03, -0.05, 0.07, -0.06];
     const fallSpreadPattern = [-0.34, -0.18, -0.06, 0.08, 0.21, 0.33, -0.12];
 
     const lettersGroup = new THREE.Group();
     scene.add(lettersGroup);
+
+    const initVw = window.innerWidth || 1280;
+    const initVh = window.innerHeight || 760;
+    const initMacLayout = computeMacaronStageLayout(initVw, initVh, camera.position.z);
+    macaron.root.position.set(0, initMacLayout.yLift, initMacLayout.z);
+    macaron.root.scale.setScalar(initMacLayout.scale);
+
+    const initialHeroArc = computeHeroArcLayout(
+      chars.length,
+      initVw,
+      initVh,
+      camera.position.z,
+      initMacLayout.yLift - Math.min(10, initVh * 0.012)
+    );
 
     const letterNodes: LetterNode[] = chars.map((ch, idx) => {
       const palette = MACARON_LETTER_PALETTES[idx % MACARON_LETTER_PALETTES.length];
@@ -434,16 +250,10 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       group.add(mesh);
       lettersGroup.add(group);
 
-      const vw = window.innerWidth || 1280;
-      const vh = window.innerHeight || 760;
-      const initScale = Math.min(vw / (chars.length * 1.18), vh * 0.22, 138);
-      const spacing = initScale * 1.12;
-      const startX = (idx - (chars.length - 1) * 0.5) * spacing;
-      const startZ = frontZPattern[idx % frontZPattern.length];
-      const startY = yWavePattern[idx % yWavePattern.length];
-
-      group.position.set(startX, startY, startZ);
-      group.scale.setScalar(initScale);
+      const arcPose = initialHeroArc.poses[idx];
+      group.position.set(arcPose.x, arcPose.y, arcPose.z);
+      group.rotation.set(0, arcPose.ry, arcPose.rz);
+      group.scale.setScalar(arcPose.scale);
 
       const pose = STACK_PLATFORM_POSES[idx % STACK_PLATFORM_POSES.length];
 
@@ -454,40 +264,37 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
         mesh,
         faceMat,
         rimMat,
-        x: startX,
-        y: startY,
-        z: startZ,
+        x: arcPose.x,
+        y: arcPose.y,
+        z: arcPose.z,
         vx: 0,
         vy: 0,
         vz: 0,
         rx: 0,
-        ry: yawPattern[idx % yawPattern.length],
-        rz: tiltPattern[idx % tiltPattern.length],
+        ry: arcPose.ry,
+        rz: arcPose.rz,
         vrx: 0,
         vry: 0,
         vrz: 0,
-        scale: initScale,
+        scale: arcPose.scale,
         hoverMix: 0,
-        restOffsetY: startY,
-        restZ: startZ,
-        restRy: yawPattern[idx % yawPattern.length],
-        restRz: tiltPattern[idx % tiltPattern.length],
+        restOffsetY: arcPose.y,
+        restZ: arcPose.z,
+        restRy: arcPose.ry,
+        restRz: arcPose.rz,
         fallSpreadX: fallSpreadPattern[idx % fallSpreadPattern.length],
         fallPhase: idx * 1.13 + 0.4,
         spinSeed: idx * 1.37 + 0.6,
         stackPose: pose,
         wasFalling: false,
         footerInitialized: false,
-        footerClearedSlot: false,
+        lastSlotFloorY: null,
+        isSettledOnFloor: false,
         footerTargetRx: pose.rx,
         footerTargetRy: pose.ry,
         footerTargetRz: pose.rz,
         pushCooldown: 0,
       };
-    });
-
-    [topShell, filling, bottomShell, haloRing].forEach((m) => {
-      m.userData = { kind: 'macaron' };
     });
 
     if (!isSoftwareGl) {
@@ -520,10 +327,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     let contextLost = false;
 
     const raycastTargets: THREE.Object3D[] = [
-      topShell,
-      filling,
-      bottomShell,
-      haloRing,
+      ...macaron.raycastTargets,
       ...letterNodes.map((n) => n.mesh),
     ];
 
@@ -641,11 +445,12 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
         } else {
           const node = letterNodes[hitMeta.index];
           if (node) {
-            node.vy += 460;
-            node.vx += (Math.random() - 0.5) * 260;
-            node.vrx += (Math.random() - 0.5) * 6.5;
-            node.vry += (Math.random() - 0.5) * 6.5;
-            node.vrz += (Math.random() - 0.5) * 6.0;
+            node.isSettledOnFloor = false;
+            node.vy = Math.max(node.vy, 380);
+            node.vx += (Math.random() - 0.5) * 200;
+            node.vrx += (Math.random() - 0.5) * 5.2;
+            node.vry += (Math.random() - 0.5) * 5.2;
+            node.vrz += (Math.random() - 0.5) * 4.8;
           }
           macaronSpinVel += 2.6;
           macaronBounceVel += 0.16;
@@ -656,6 +461,42 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     const handleResize = () => {
       if (disposed) return;
       syncCamera();
+      const vw = window.innerWidth || 1;
+      const vh = window.innerHeight || 1;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+      const scrollProgress = Math.min(1, Math.max(0, scrollY / maxScroll));
+      if (!heroDropped && scrollProgress <= 0.032) {
+        const anchorEl = document.getElementById('hero-macaron-anchor');
+        const anchorRect = anchorEl?.getBoundingClientRect();
+        const macaronCenterX = anchorRect
+          ? anchorRect.left + anchorRect.width * 0.5
+          : vw * 0.5;
+        const macaronCenterY = anchorRect
+          ? anchorRect.top + anchorRect.height * 0.5
+          : vh * 0.5 - scrollY;
+        const macLayout = computeMacaronStageLayout(vw, vh, camera.position.z);
+        const macY = vh * 0.5 - macaronCenterY + macLayout.yLift;
+        macaron.root.position.set(macaronCenterX - vw * 0.5, macY, macLayout.z);
+        macaron.root.scale.setScalar(macLayout.scale);
+
+        const arc = computeHeroArcLayout(
+          letterNodes.length,
+          vw,
+          vh,
+          camera.position.z,
+          macY - Math.min(10, vh * 0.012)
+        );
+        letterNodes.forEach((node, idx) => {
+          const p = arc.poses[idx];
+          node.x = p.x;
+          node.y = p.y;
+          node.z = p.z;
+          node.scale = p.scale;
+          node.ry = p.ry;
+          node.rz = p.rz;
+        });
+      }
     };
 
     const handleContextLost = (e: Event) => {
@@ -698,7 +539,8 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
 
     const renderFrame = (now: number) => {
       if (disposed) return;
-      const dt = Math.min(0.045, Math.max(0.004, (now - lastTime) / 1000));
+      const elapsedSec = Math.min(0.32, Math.max(0.004, (now - lastTime) / 1000));
+      const dt = Math.min(0.045, elapsedSec);
       lastTime = now;
       const t = now * 0.001;
 
@@ -724,11 +566,12 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
             triggerDropInHero(0);
           } else {
             letterNodes.forEach((node, idx) => {
-              node.vy += 360 + Math.random() * 200;
-              node.vx += (idx % 2 === 0 ? -1 : 1) * (140 + Math.random() * 150);
-              node.vrx += (Math.random() - 0.5) * 6;
-              node.vry += (Math.random() - 0.5) * 6;
-              node.vrz += (Math.random() - 0.5) * 5;
+              node.isSettledOnFloor = false;
+              node.vy = Math.max(node.vy, 320 + Math.random() * 160);
+              node.vx += (idx % 2 === 0 ? -1 : 1) * (110 + Math.random() * 120);
+              node.vrx += (Math.random() - 0.5) * 5.2;
+              node.vry += (Math.random() - 0.5) * 5.2;
+              node.vrz += (Math.random() - 0.5) * 4.5;
             });
           }
         }
@@ -741,7 +584,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
         smoothMouseX = THREE.MathUtils.damp(smoothMouseX, _pointerView.x, 4.5, dt);
         smoothMouseY = THREE.MathUtils.damp(smoothMouseY, _pointerView.y, 4.5, dt);
 
-        // 2. Giant 3D Macaron set behind MYUNAME in Hero
+        // 2. Enlarged Parisian Patisserie 3D Macaron set behind MYUNAME in Hero
         const anchorEl = document.getElementById('hero-macaron-anchor');
         const anchorRect = anchorEl?.getBoundingClientRect();
         const macaronCenterScreenX = anchorRect
@@ -751,15 +594,14 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
           ? anchorRect.top + anchorRect.height * 0.5
           : vh * 0.5 - scrollY;
 
+        const macLayout = computeMacaronStageLayout(vw, vh, camera.position.z);
         const macaronWorldX = macaronCenterScreenX - vw * 0.5;
-        const macaronWorldY = vh * 0.5 - macaronCenterScreenY + Math.min(44, vh * 0.05);
-
-        const macaronScale = Math.min(vw * 0.24, vh * 0.23, 146);
-        const hoverScale = hoveredKind === 'macaron' ? 1.05 : 1.0;
+        const macaronWorldY = vh * 0.5 - macaronCenterScreenY + macLayout.yLift;
+        const hoverScale = hoveredKind === 'macaron' ? 1.04 : 1.0;
 
         macaronSpinVel = THREE.MathUtils.damp(macaronSpinVel, 0, 3.8, dt);
         macaronBounceVel = THREE.MathUtils.damp(macaronBounceVel, 0, 6.2, dt);
-        macaronSpinAngle += (0.4 + macaronSpinVel) * dt;
+        macaronSpinAngle += (0.36 + macaronSpinVel) * dt;
         macaronBounceOffset = THREE.MathUtils.damp(
           macaronBounceOffset,
           macaronBounceVel,
@@ -770,67 +612,45 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
         const targetExpand = heroDropped || scrollProgress > 0.04 ? 1 : 0;
         macaronExpandMix = THREE.MathUtils.damp(macaronExpandMix, targetExpand, 5.2, dt);
 
-        const floatY = (Math.sin(t * 1.45) * 0.14 + macaronBounceOffset) * macaronScale;
-        macaronRoot.position.set(macaronWorldX, macaronWorldY + floatY, -185);
-        macaronRoot.scale.setScalar(macaronScale * hoverScale);
-        macaronRoot.rotation.y = smoothMouseX * 0.42;
-        macaronRoot.rotation.x = smoothMouseY * 0.24;
-        macaronRoot.visible =
-          !anchorRect || (anchorRect.bottom > -380 && anchorRect.top < vh + 380);
+        const floatY = (Math.sin(t * 1.45) * 0.11 + macaronBounceOffset) * macLayout.scale;
+        macaron.root.position.set(macaronWorldX, macaronWorldY + floatY, macLayout.z);
+        macaron.root.scale.setScalar(macLayout.scale * hoverScale);
+        macaron.root.visible =
+          !anchorRect || (anchorRect.bottom > -240 && anchorRect.top < vh + 240);
 
-        macaronStack.rotation.y = -0.28 + macaronSpinAngle;
-        macaronStack.rotation.z = -0.14 + Math.sin(t * 1.1) * 0.04;
-        const squash = 1 + macaronBounceOffset * 0.18;
-        macaronStack.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash));
-
-        const gap = macaronExpandMix * 0.12;
-        topShell.position.y = 0.22 + gap;
-        bottomShell.position.y = -0.22 - gap;
-
-        haloRing.rotation.z = -0.35 + t * 0.28 + macaronSpinAngle * 0.25;
-        haloRing.rotation.x = Math.PI * 0.36 + Math.sin(t * 0.8) * 0.08;
-
-        satelliteGroup.rotation.y = -t * 0.22 - smoothMouseX * 0.25;
-        roseOrb.position.y = 0.85 + Math.sin(t * 1.9 + 0.5) * 0.16;
-        miniRing.position.y = -0.58 + Math.cos(t * 1.6) * 0.15;
-        miniRing.rotation.x += dt * 0.65;
-        sprinkleA.rotation.z += dt * 0.5;
-        sprinkleB.rotation.y -= dt * 0.55;
-
-        const shadowScale = 1 - (macaronBounceOffset + Math.sin(t * 1.45) * 0.14) * 0.2;
-        contactShadow.scale.set(shadowScale, shadowScale, 1);
+        macaron.update({
+          time: t,
+          dt,
+          spinAngle: macaronSpinAngle,
+          bounceOffset: macaronBounceOffset,
+          expandMix: macaronExpandMix,
+          smoothMouseX,
+          smoothMouseY,
+          isHovered: hoveredKind === 'macaron',
+        });
 
         // 3. 3-Stage Choreography for the 7 Cocoa + Pistachio 3D Letters
         const n = letterNodes.length;
-        const heroLetterScale = Math.min(vw / (n * 1.18), vh * 0.22, 138);
-        const heroSpacing = heroLetterScale * 1.12;
+        const heroArcLayout = computeHeroArcLayout(
+          n,
+          vw,
+          vh,
+          camera.position.z,
+          macaronWorldY - Math.min(10, vh * 0.012)
+        );
+        const heroLetterScale = heroArcLayout.baseScale;
 
         const collectorBinEl =
-          scrollProgress > 0.72 ? document.getElementById('collector-bin') : null;
+          scrollProgress > 0.62 ? document.getElementById('collector-bin') : null;
         const pedestalEl =
-          scrollProgress > 0.72 ? document.getElementById('stack-pedestal-platform') : null;
+          scrollProgress > 0.62 ? document.getElementById('stack-pedestal-platform') : null;
         const collectorRect = collectorBinEl?.getBoundingClientRect() ?? null;
         const pedestalRect = pedestalEl?.getBoundingClientRect() ?? null;
-        const inFooterMode =
-          scrollProgress > 0.72 &&
-          collectorRect !== null &&
-          collectorRect.height > 40 &&
-          collectorRect.top < vh * 0.86;
-
-        const footerScale = inFooterMode
-          ? Math.max(38, Math.min(collectorRect.width * 0.145, collectorRect.height * 0.23, 62))
-          : heroLetterScale * 0.6;
-
-        const platformCenterX = pedestalRect
-          ? pedestalRect.left + pedestalRect.width * 0.5 - vw * 0.5
-          : collectorRect
-            ? collectorRect.left + collectorRect.width * 0.5 - vw * 0.5
-            : 0;
-        const platformTopWorldY = pedestalRect
-          ? vh * 0.5 - pedestalRect.top
-          : collectorRect
-            ? vh * 0.5 - (collectorRect.bottom - 48)
-            : -vh * 0.5 + 80;
+        const inFooterMode = shouldEnterFooterMode(scrollProgress, collectorRect, pedestalRect, vh);
+        const pedestalLayout =
+          inFooterMode && collectorRect && pedestalRect
+            ? computePedestalLayout(pedestalRect, collectorRect)
+            : null;
 
         let landedCount = 0;
 
@@ -842,111 +662,57 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
 
           const releaseThreshold = 0.032 + i * 0.011;
 
-          if (inFooterMode && collectorRect) {
-            // STAGE 3: Burst Upward from Below Screen & Stack onto Left Biscuit Pedestal!
+          if (inFooterMode && pedestalLayout) {
+            // STAGE 3: Drop Cleanly from Above & Rest Solidly on the Left Biscuit Pedestal
             node.wasFalling = false;
             node.group.visible = true;
             const pose = node.stackPose;
-            const slotTargetX = platformCenterX + pose.xUnits * footerScale;
-            const slotFloorY = platformTopWorldY + pose.yUnits * footerScale;
-
-            if (!node.footerInitialized) {
-              node.footerInitialized = true;
-              node.footerClearedSlot = false;
-              node.footerTargetRx = pose.rx;
-              node.footerTargetRy = pose.ry;
-              node.footerTargetRz = pose.rz;
-              node.x = slotTargetX + (i - (n - 1) * 0.5) * 18;
-              node.y = -vh * 0.5 - 110 - i * 32;
-              node.z = pose.zOffset;
-              node.scale = footerScale;
-              const peakAboveSlot = 95 + pose.tier * 46 + (i % 2) * 24;
-              const riseDist = Math.max(240, slotFloorY + peakAboveSlot - node.y);
-              node.vy = Math.sqrt(2 * 2250 * riseDist);
-              node.vx = (slotTargetX - node.x) * 2.1;
-              node.vrx = (Math.random() - 0.5) * 4.2;
-              node.vry = (Math.random() - 0.5) * 4.8;
-              node.vrz = (Math.random() - 0.5) * 4.0;
+            const slotTarget = computeFooterSlotTarget(
+              pose,
+              pedestalLayout,
+              vw,
+              vh,
+              camera.position.z
+            );
+            const depthScale = (camera.position.z - slotTarget.worldZ) / camera.position.z;
+            const subSteps = Math.max(1, Math.ceil(elapsedSec / 0.025));
+            const stepDt = elapsedSec / subSteps;
+            const pointerNudge = {
+              pointerWorldX: pointerWorldX * depthScale,
+              pointerWorldY: pointerWorldY * depthScale,
+              pointerVelX: pointerVelX * depthScale,
+              pointerVelY: pointerVelY * depthScale,
+            };
+            let landed = false;
+            for (let s = 0; s < subSteps; s++) {
+              landed = stepFooterLetterPhysics(
+                node,
+                pose,
+                slotTarget,
+                i,
+                n,
+                stepDt,
+                s === 0 ? pointerNudge : undefined
+              );
             }
-
-            if (node.y >= slotFloorY + 18) {
-              node.footerClearedSlot = true;
-            }
-
-            // Gravity + horizontal spring onto the stacked tier slot
-            node.vy -= 2250 * dt;
-            node.vx += ((slotTargetX - node.x) * 24 - node.vx * 5.6) * dt;
-
-            // Mouse-sweep nudge pops stacked letters joyfully before they settle back!
-            const dxMouse = node.x - pointerWorldX;
-            const dyMouse = node.y - pointerWorldY;
-            const distMouse = Math.hypot(dxMouse, dyMouse);
-            const pushRadius = footerScale * 0.85;
-            const cursorSpeed = Math.hypot(pointerVelX, pointerVelY);
-
-            if (
-              node.footerClearedSlot &&
-              distMouse < pushRadius &&
-              node.pushCooldown <= 0 &&
-              cursorSpeed > 60
-            ) {
-              node.pushCooldown = 0.14;
-              const pushVx = THREE.MathUtils.clamp(pointerVelX * 0.42, -520, 520);
-              const pushVy = THREE.MathUtils.clamp(160 + cursorSpeed * 0.18, 160, 440);
-              node.vx += pushVx;
-              node.vy = Math.max(node.vy, pushVy);
-              node.vrz += THREE.MathUtils.clamp(-pushVx * 0.008, -4.5, 4.5);
-              node.vry += (Math.random() - 0.5) * 3.8;
-            }
-
-            node.x += node.vx * dt;
-            node.y += node.vy * dt;
-            node.z = THREE.MathUtils.damp(node.z, pose.zOffset, 6.5, dt);
-            node.scale = THREE.MathUtils.damp(node.scale, footerScale, 8.0, dt);
-
-            const leftBound = collectorRect.left - vw * 0.5 + footerScale * 0.55;
-            const rightBound = collectorRect.right - vw * 0.5 - footerScale * 0.55;
-            if (node.x < leftBound) {
-              node.x = leftBound;
-              node.vx = Math.abs(node.vx) * 0.55;
-            } else if (node.x > rightBound) {
-              node.x = rightBound;
-              node.vx = -Math.abs(node.vx) * 0.55;
-            }
-
-            if (node.footerClearedSlot && node.vy <= 0 && node.y <= slotFloorY) {
-              node.y = slotFloorY;
-              if (node.vy < -95) {
-                node.vy = -node.vy * 0.34;
-                node.vrz += (Math.random() - 0.5) * 1.6;
-              } else {
-                node.vy = 0;
-              }
+            if (landed) {
               landedCount++;
-            }
-
-            if (!node.footerClearedSlot || node.y > slotFloorY + 14) {
-              node.rx += node.vrx * dt;
-              node.ry += node.vry * dt;
-              node.rz += node.vrz * dt;
-              node.vrx *= 0.985;
-              node.vry *= 0.985;
-              node.vrz *= 0.985;
-            } else {
-              node.rx += shortestAngleDiff(node.rx, node.footerTargetRx) * Math.min(1, dt * 8.5);
-              node.ry += shortestAngleDiff(node.ry, node.footerTargetRy) * Math.min(1, dt * 8.5);
-              node.rz +=
-                (shortestAngleDiff(node.rz, node.footerTargetRz) * 7.8 + node.vrz) * dt;
-              node.vrx *= 0.82;
-              node.vry *= 0.82;
-              node.vrz *= 0.84;
             }
           } else if (scrollProgress > releaseThreshold) {
             // STAGE 2: Leave Zone 1 -> Drop Straight Off Bottom of Screen (No Floating Across Zones 2-4)
             node.footerInitialized = false;
-            node.footerClearedSlot = false;
+            node.lastSlotFloorY = null;
+            node.isSettledOnFloor = false;
+            const offBottomY = -vh * 0.5 - 280;
             if (!node.wasFalling) {
               node.wasFalling = true;
+              if (scrollProgress > 0.18) {
+                node.y = offBottomY;
+                node.vy = 0;
+                node.vx = 0;
+                node.group.visible = false;
+                continue;
+              }
               node.vx += (Math.random() - 0.5) * 140;
               node.vy = Math.min(node.vy, -140 - Math.random() * 140);
               node.vrx = (Math.random() - 0.5) * 4.0;
@@ -954,7 +720,6 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
               node.vrz = (Math.random() - 0.5) * 3.8;
             }
 
-            const offBottomY = -vh * 0.5 - 280;
             if (node.y > offBottomY) {
               node.group.visible = true;
               node.vy -= 2950 * dt;
@@ -975,12 +740,11 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
             }
           } else if (heroDropped) {
             node.group.visible = true;
-            // STAGE 1B: Clicked in Hero -> Genuine 3D Gravity Drop onto Hero Floor
+            // STAGE 1B: Clicked in Hero -> Genuine 3D Gravity Drop onto Hero Floor (perspective-safe bounds)
             node.wasFalling = false;
             node.footerInitialized = false;
-            const floorY = -vh * 0.5 + Math.max(58, heroLetterScale * 0.52);
-            const leftBound = -vw * 0.5 + heroLetterScale * 0.55;
-            const rightBound = vw * 0.5 - heroLetterScale * 0.55;
+            node.lastSlotFloorY = null;
+            node.isSettledOnFloor = false;
 
             node.vy -= 1580 * dt;
             node.x += node.vx * dt;
@@ -989,7 +753,17 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
 
             node.vx *= 0.986;
             node.vz *= 0.94;
-            node.z = THREE.MathUtils.damp(node.z, 120 + (i % 3) * 28, 3.0, dt);
+            const targetDropZ = Math.min(148, camera.position.z * 0.12) + (i % 3) * 20;
+            node.z = THREE.MathUtils.damp(node.z, targetDropZ, 3.0, dt);
+            node.scale = THREE.MathUtils.damp(node.scale, heroLetterScale * 0.88, 6.5, dt);
+
+            const { leftBound, rightBound, floorY } = computeHeroDropBoundsAtZ(
+              vw,
+              vh,
+              camera.position.z,
+              node.z,
+              node.scale
+            );
 
             if (node.x < leftBound) {
               node.x = leftBound;
@@ -1020,44 +794,42 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
             node.rx += node.vrx * dt;
             node.ry += node.vry * dt;
             node.rz += node.vrz * dt;
-            node.scale = THREE.MathUtils.damp(node.scale, heroLetterScale * 0.88, 6.5, dt);
           } else {
-            // STAGE 1A: Hero Formation — Cleanly in front of Macaron
+            // STAGE 1A: 3D Orbital Arc Formation — Wrapping Gracefully Around the Macaron
             node.group.visible = true;
             node.wasFalling = false;
             node.footerInitialized = false;
-            node.footerClearedSlot = false;
-            const restX = (i - (n - 1) * 0.5) * heroSpacing;
-            const hoverLift = node.hoverMix * 24;
-            const restY =
-              macaronWorldY -
-              Math.min(54, vh * 0.06) +
-              node.restOffsetY +
-              Math.sin(t * 1.55 + node.spinSeed) * 12 +
-              hoverLift;
-            const restZ = node.restZ + node.hoverMix * 55;
+            node.lastSlotFloorY = null;
+            node.isSettledOnFloor = false;
 
-            node.x = THREE.MathUtils.damp(node.x, restX, 6.5, dt);
-            node.y = THREE.MathUtils.damp(node.y, restY, 6.5, dt);
-            node.z = THREE.MathUtils.damp(node.z, restZ, 6.5, dt);
+            const arcPose = heroArcLayout.poses[i];
+            const hoverLift = node.hoverMix * Math.min(22, arcPose.scale * 0.22);
+            const bobAmp = Math.min(11, arcPose.scale * 0.11);
+            const restX = arcPose.x;
+            const restY = arcPose.y + Math.sin(t * 1.55 + node.spinSeed) * bobAmp + hoverLift;
+            const restZ = arcPose.z + node.hoverMix * arcPose.hoverZPop;
+
+            node.x = THREE.MathUtils.damp(node.x, restX, 6.5, elapsedSec);
+            node.y = THREE.MathUtils.damp(node.y, restY, 6.5, elapsedSec);
+            node.z = THREE.MathUtils.damp(node.z, restZ, 6.5, elapsedSec);
             node.vx *= 0.8;
             node.vy *= 0.8;
             node.vz *= 0.8;
             node.scale = THREE.MathUtils.damp(
               node.scale,
-              heroLetterScale * (1 + node.hoverMix * 0.08),
+              arcPose.scale * (1 + node.hoverMix * 0.07),
               7.5,
-              dt
+              elapsedSec
             );
 
-            const targetRx = smoothMouseY * 0.22 + Math.cos(t * 1.2 + node.spinSeed) * 0.06;
+            const targetRx = smoothMouseY * 0.2 + Math.cos(t * 1.2 + node.spinSeed) * 0.05;
             const targetRy =
-              node.restRy + smoothMouseX * 0.32 + Math.sin(t * 1.1 + node.spinSeed) * 0.1;
-            const targetRz = node.restRz + Math.sin(t * 1.35 + node.spinSeed) * 0.04;
+              arcPose.ry + smoothMouseX * 0.28 + Math.sin(t * 1.1 + node.spinSeed) * 0.07;
+            const targetRz = arcPose.rz + Math.sin(t * 1.35 + node.spinSeed) * 0.035;
 
-            node.rx += shortestAngleDiff(node.rx, targetRx) * Math.min(1, dt * 6.5);
-            node.ry += shortestAngleDiff(node.ry, targetRy) * Math.min(1, dt * 6.5);
-            node.rz += shortestAngleDiff(node.rz, targetRz) * Math.min(1, dt * 6.5);
+            node.rx += shortestAngleDiff(node.rx, targetRx) * Math.min(1, elapsedSec * 6.5);
+            node.ry += shortestAngleDiff(node.ry, targetRy) * Math.min(1, elapsedSec * 6.5);
+            node.rz += shortestAngleDiff(node.rz, targetRz) * Math.min(1, elapsedSec * 6.5);
           }
         }
 
@@ -1067,6 +839,13 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
           node.group.position.set(node.x, node.y, node.z);
           node.group.rotation.set(node.rx, node.ry, node.rz);
           node.group.scale.setScalar(node.scale);
+        }
+
+        if (canvas.dataset.footerMode !== (inFooterMode ? 'true' : 'false')) {
+          canvas.dataset.footerMode = inFooterMode ? 'true' : 'false';
+        }
+        if (canvas.dataset.footerLanded !== String(landedCount)) {
+          canvas.dataset.footerLanded = String(landedCount);
         }
 
         if (landedCount !== lastReportedAssembled && assembledCbRef.current) {
@@ -1096,9 +875,9 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
 
+      macaron.dispose();
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
-      shadowTex.dispose();
       envRT.dispose();
       renderer.dispose();
     };

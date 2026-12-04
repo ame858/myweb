@@ -16,7 +16,7 @@ export const ShatteredHeroZone: React.FC<ShatteredHeroZoneProps> = ({
     <section
       id="zone-hero"
       aria-label={`${userName} 3D 马卡龙与立体大名互动首页`}
-      className="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl min-h-[calc(100vh-64px)] flex items-center justify-center select-none"
+      className="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl min-h-screen flex items-center justify-center select-none"
     >
       <h1 className="sr-only">{userName}</h1>
 

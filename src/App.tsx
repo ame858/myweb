@@ -1,11 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 import {
   SELECTED_WORKS,
-  SILK_REEL_IMAGE,
   WorkItem,
 } from './data/portfolioData';
+import {
+  applyOvenPreheatNudge,
+  OvenPreheatState,
+  parseStoredPreheatMap,
+} from './utils/vitrineLab';
 import { useLusionEngine } from './hooks/useLusionEngine';
-import { HeaderNav } from './components/HeaderNav';
 import { Hero3DStage } from './components/Hero3DStage';
 import {
   HERO_LETTERS,
@@ -19,24 +22,29 @@ import { FooterCollectorZone } from './components/FooterCollectorZone';
 import { WorkDetailModal } from './components/WorkDetailModal';
 import { ContactModal } from './components/ContactModal';
 
+const PREHEAT_STORAGE_KEY = 'myuname_vitrine_preheat_v1';
+
 const SILK_REEL_WORK: WorkItem = {
   index: '00',
-  kicker: 'FEATURED REEL · SILK',
-  title: 'FLUID MOTION REEL',
+  kicker: 'PERSONAL MANIFESTO · 01',
+  discipline: 'Kinetic Type / WebGL Silk',
+  title: 'ATTITUDE REEL',
+  subtitleCn: '12 秒个人态度动态排版快闪片',
   motion: 'a',
-  cursorLabel: 'SILK',
+  cursorLabel: 'PLAY',
   headerBgClass: 'bg-[#FFB7B2]',
   headerTextClass: 'text-[#4A342E]',
   dotClass: 'bg-[#FFE8A3] border border-[#4A342E]/20',
-  kind: 'cover',
-  bgHex: '#F5C4B8',
-  imageSrc: SILK_REEL_IMAGE,
-  imageAlt: '丝绸抽离展开全出血主视觉',
+  status: 'live',
+  statusLabel: 'PERSONAL REEL',
+  kind: 'kinetic-reel',
+  bgHex: '#341F1A',
+  imageAlt: 'MYUNAME 12秒个人态度动态排版快闪片',
   year: '2026',
-  role: 'WebGL Silk Morph & Vertex Delay',
-  stack: ['Three.js 64x64 Mesh', 'Custom GLSL', 'ScrollTrigger', 'Normal Sheen'],
+  role: 'Kinetic Typography · 64×64 Silk',
+  stack: ['Canvas2D Motion', 'Fraunces Display', 'Three.js 64×64 Cloth', 'Web Audio 120 BPM'],
   summary:
-    '从 FEATURED REEL // SILK 小屏平滑抽离并展开为 100vw × 100vh 全屏沉浸视界的 3D 丝绸转场实验。通过顶点对角延迟与正弦波浪隆起模拟流动织物张力。',
+    '一段 12 秒 6 幕节奏感实时渲染的个人态度快闪片：从第二屏小窗抽离，通过 64×64 WebGL 曲面丝滑展开成全屏视界。点击下方章节可随时跳转，或开启 120 BPM 柔和节拍声效。',
 };
 
 export default function App() {
@@ -45,22 +53,42 @@ export default function App() {
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const binRef = useRef<HTMLDivElement | null>(null);
 
-  const [activeZone, setActiveZone] = useState<string>('zone-hero');
-  const [joltTick, setJoltTick] = useState<number>(0);
-
   // Modals
   const [selectedWork, setSelectedWork] = useState<WorkItem | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
 
-  const handleTriggerFever = useCallback(() => {
-    setJoltTick((t) => t + 1);
+  // Shared "In the Oven" pre-heat nudges persisted locally
+  const [preheatMap, setPreheatMap] = useState<Record<string, OvenPreheatState>>(() => {
+    try {
+      return parseStoredPreheatMap(window.localStorage.getItem(PREHEAT_STORAGE_KEY));
+    } catch {
+      return {};
+    }
+  });
+
+  const handleNudgeOven = useCallback((workIndex: string) => {
+    setPreheatMap((prev) => {
+      const current = prev[workIndex] ?? { nudges: 0, userNudged: false };
+      const next = {
+        ...prev,
+        [workIndex]: applyOvenPreheatNudge(current),
+      };
+      try {
+        window.localStorage.setItem(PREHEAT_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore private browsing storage restrictions
+      }
+      return next;
+    });
   }, []);
 
-  const { scrollTo } = useLusionEngine({
+  const handleActiveZoneChange = useCallback(() => {}, []);
+
+  useLusionEngine({
     ribbonCanvasRef,
     webglCanvasRef,
     cursorRef,
-    onActiveZoneChange: setActiveZone,
+    onActiveZoneChange: handleActiveZoneChange,
   });
 
   const handleNavigateWork = useCallback(
@@ -104,19 +132,10 @@ export default function App() {
       />
 
       {/* Unified Hero 3D Macaron Sculpture + Extruded MYUNAME Letters Stage */}
-      <Hero3DStage
-        userName={USER_NAME}
-        joltTick={joltTick}
-      />
+      <Hero3DStage userName={USER_NAME} joltTick={0} />
 
       {/* Custom Lusion-Style Interactive Cursor */}
       <div id="lusion-cursor" ref={cursorRef} aria-hidden="true" />
-
-      <HeaderNav
-        activeZone={activeZone}
-        onTriggerFever={handleTriggerFever}
-        onScrollTo={scrollTo}
-      />
 
       <main id="top" className="relative overflow-x-clip">
         {/* Subtle Zone 02 Left-Loop Ribbon (SVG Fallback when WebGL unavailable) */}
@@ -152,7 +171,11 @@ export default function App() {
 
         <SilkReelStage onOpenSilkModal={() => setSelectedWork(SILK_REEL_WORK)} />
 
-        <KineticGalleryZone onSelectWork={setSelectedWork} />
+        <KineticGalleryZone
+          onSelectWork={setSelectedWork}
+          preheatMap={preheatMap}
+          onNudgeOven={handleNudgeOven}
+        />
 
         <FooterCollectorZone
           userName={USER_NAME}
@@ -166,6 +189,12 @@ export default function App() {
         work={selectedWork}
         onClose={() => setSelectedWork(null)}
         onNavigate={selectedWork && selectedWork.index !== '00' ? handleNavigateWork : undefined}
+        preheatState={selectedWork ? preheatMap[selectedWork.index] : undefined}
+        onNudgeOven={handleNudgeOven}
+        onOpenContact={() => {
+          setSelectedWork(null);
+          setIsContactOpen(true);
+        }}
       />
 
       <ContactModal isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
