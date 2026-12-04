@@ -20,24 +20,24 @@ export interface ElementExitState {
 
 export const ZONE2_PEEL_CONFIG = {
   /**
-   * With #zone-intro at 138vh and #zone-reel overlapping by -34vh,
-   * reelTop crosses 0.70*vh right as Zone 2 typography finishes clearing,
-   * then glides smoothly to reelTop = 0 (docked) in just 70% of viewport scroll.
+   * With #zone-intro at 128vh and #zone-reel overlapping by -20vh,
+   * the silk peel begins at 0.86*vh while Zone 2 headline & bio are still in full view,
+   * sweeps up-right over them as #intro-sticky-stage scrolls naturally upward from 0.80*vh,
+   * and docks at reelTop = 0 right as Zone 2 text naturally clears the top viewport edge.
    */
-  silkStartViewportFactor: 0.7,
-  silkTravelViewportFactor: 0.7,
-  /** Responsive damping so wheel flicks feel brisk while keeping silky cloth tension */
-  silkDampLambda: 24,
+  silkStartViewportFactor: 0.86,
+  silkTravelViewportFactor: 0.86,
+  /** Responsive damping so wheel flicks feel brisk while keeping taut cloth poise */
+  silkDampLambda: 22,
   /**
    * Lusion-style right-edge-leading silk tension lag:
-   * Right side leads cleanly (top-right first, bottom-right close behind),
-   * while left edge trails smoothly to create a single sweeping concave silk arc.
+   * Top-right leads cleanly up-right while bottom-left trails smoothly into one taut concave arc.
    */
-  maxDelay: 0.44,
+  maxDelay: 0.38,
   /** Clean single-arc Z depth lift toward leading right edge */
-  waveDepth: 155,
+  waveDepth: 110,
   /** Whisper-soft satin sheen (clean, no noisy blotches or glare clipping) */
-  sheenIntensity: 0.14,
+  sheenIntensity: 0.13,
 } as const;
 
 export function clamp01(v: number): number {
@@ -60,6 +60,16 @@ export function silkWhipEase(t: number): number {
   const fastOut = 1 - inv * inv * inv;
   const smoothS = c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2;
   return fastOut * 0.45 + smoothS * 0.55;
+}
+
+/**
+ * Scroll-velocity-coupled elastic tension factor (0 when stationary, rises smoothly up to 1 on brisk flicks).
+ * Drives the Lusion single-arc parabolic lift without any time-oscillating flapping waves.
+ */
+export function computeSilkVelocityBend(progressVelocityPerSec: number): number {
+  const speed = Math.abs(Number.isFinite(progressVelocityPerSec) ? progressVelocityPerSec : 0);
+  const norm = clamp01(speed / 2.2);
+  return norm * (2 - norm);
 }
 
 /**
@@ -121,18 +131,15 @@ export function computeSilkTargetCenterY(
 
 export function computeHeadlineBeat(
   enterProg: number,
-  pinProg: number,
+  _pinProg: number,
   idx: number
 ): ElementExitState {
   const enterStart = 0.08 + idx * 0.12;
   const enterEnd = Math.min(1, enterStart + 0.4);
   const inT = smoothstep(enterProg, enterStart, enterEnd);
 
-  const outStart = 0.5 + idx * 0.06;
-  const outEnd = Math.min(1, outStart + 0.3);
-  const outT = smoothstep(pinProg, outStart, outEnd);
-
-  return { inT, outT, opacity: inT * (1 - outT) };
+  // Stay crisp and visible as the page naturally scrolls up behind the peeling silk sheet
+  return { inT, outT: 0, opacity: inT };
 }
 
 export function computeBioLineBeat(
@@ -145,11 +152,8 @@ export function computeBioLineBeat(
   const revealDriver = enterProg > 0.58 ? pinProg + (enterProg - 0.58) * 0.7 : 0;
   const inT = smoothstep(revealDriver, inStart, inEnd);
 
-  const outStart = 0.48 + idx * 0.04;
-  const outEnd = Math.min(1, outStart + 0.26);
-  const outT = smoothstep(pinProg, outStart, outEnd);
-
-  return { inT, outT, opacity: inT * (1 - outT) };
+  // Stay crisp and visible while naturally scrolling upward beneath the peeling silk sheet
+  return { inT, outT: 0, opacity: inT };
 }
 
 export function computePillarBeat(
@@ -162,9 +166,5 @@ export function computePillarBeat(
   const revealDriver = enterProg > 0.68 ? pinProg + (enterProg - 0.68) * 0.55 : 0;
   const inT = smoothstep(revealDriver, inStart, inEnd);
 
-  const outStart = 0.54 + idx * 0.04;
-  const outEnd = Math.min(1, outStart + 0.26);
-  const outT = smoothstep(pinProg, outStart, outEnd);
-
-  return { inT, outT, opacity: inT * (1 - outT) };
+  return { inT, outT: 0, opacity: inT };
 }

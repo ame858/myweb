@@ -1,8 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { drawKineticReelFrame, getSharedReelTimeSec } from '../utils/kineticReelCanvas';
+import {
+  drawKineticReelFrame,
+  getSharedReelTimeSec,
+} from '../utils/kineticReelCanvas';
 
 interface IntroAndSilkStageProps {
-  onOpenSilkModal: () => void;
+  onOpenSilkModal: (originRect?: DOMRect) => void;
 }
 
 const splitWord = (word: string) =>
@@ -13,10 +16,8 @@ const splitWord = (word: string) =>
   ));
 
 const BIO_LINES = [
-  '一名把设计、动效、3D 与代码揉在一起的数字创作者，',
-  '专注于打磨视觉克制、手感丝滑的实时网页交互现场。',
-  '从每一次滚轮的微弱阻尼，到整屏展开的态度快闪片，',
-  '只做让人愿意停下来多看两眼、忍不住去点的作品。',
+  '我是茗芸啊么，',
+  '三文鱼海胆寿司以及北海道牛乳布丁',
 ];
 
 export const IntroAndSilkStage: React.FC<IntroAndSilkStageProps> = ({ onOpenSilkModal }) => {
@@ -25,7 +26,7 @@ export const IntroAndSilkStage: React.FC<IntroAndSilkStageProps> = ({ onOpenSilk
   useEffect(() => {
     const canvas = sourceCanvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
     const prefersReducedMotion =
@@ -33,68 +34,58 @@ export const IntroAndSilkStage: React.FC<IntroAndSilkStageProps> = ({ onOpenSilk
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const drawStatic = () => {
-      const st = drawKineticReelFrame(ctx, canvas.width, canvas.height, 0.85);
-      canvas.setAttribute('data-scene-index', String(st.sceneIndex));
-    };
-
-    if (prefersReducedMotion) {
-      drawStatic();
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(drawStatic);
-      }
-      return;
-    }
+    // Initial crisp frame immediately
+    drawKineticReelFrame(ctx, 1120, 630, 0.85);
+    if (prefersReducedMotion) return;
 
     let rafId = 0;
     let lastDrawMs = 0;
-    let firstFrameDrawn = false;
 
-    const renderLoop = (now: number) => {
-      // Keep rendering smoothly whenever Zone 2 (mini-screen) or Zone 3 (fullscreen silk morph) is near viewport
-      const vh = window.innerHeight || 900;
+    const tick = (nowMs: number) => {
+      // Sleep completely when user is far away (Zone 1 top idle or Zone 4/5) or when Zone 3 native canvas took over
       const introEl = document.getElementById('zone-intro');
       const reelEl = document.getElementById('zone-reel');
+      const silkCanvas = document.getElementById('silk-webgl-canvas');
+      const vh = window.innerHeight || 900;
+
       const introRect = introEl?.getBoundingClientRect();
       const reelRect = reelEl?.getBoundingClientRect();
-      const inActiveZones =
-        (!!introRect && introRect.bottom > -240 && introRect.top < vh + 240) ||
-        (!!reelRect && reelRect.bottom > -240 && reelRect.top < vh + 240);
+      const silkActive = silkCanvas ? silkCanvas.style.visibility === 'visible' : false;
+      const introNearViewport =
+        Boolean(introRect) && introRect!.bottom > -120 && introRect!.top < vh + 180;
+      const settledInZone3 =
+        Boolean(reelRect) && reelRect!.top <= 24 && !silkActive;
 
-      if (!firstFrameDrawn || (inActiveZones && now - lastDrawMs >= 15)) {
-        lastDrawMs = now;
-        firstFrameDrawn = true;
-        const st = drawKineticReelFrame(
-          ctx,
-          canvas.width,
-          canvas.height,
-          getSharedReelTimeSec(now)
-        );
-        canvas.setAttribute('data-scene-index', String(st.sceneIndex));
+      if ((introNearViewport || silkActive) && !settledInZone3) {
+        // Smooth 30fps cap keeps CPU/memory effortless while staying crisp for typography
+        if (nowMs - lastDrawMs >= 32) {
+          lastDrawMs = nowMs;
+          drawKineticReelFrame(ctx, 1120, 630, getSharedReelTimeSec(nowMs));
+        }
       }
 
-      rafId = requestAnimationFrame(renderLoop);
+      rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(renderLoop);
-    return () => cancelAnimationFrame(rafId);
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
   }, []);
 
   return (
     <section
       id="zone-intro"
-      aria-label="第二屏：大尺幅宣言标题、右侧简介与左下角态度快闪片视窗"
-      className="relative z-10 w-full min-h-[138vh]"
+      aria-label="第二屏：大尺幅宣言标题、右侧简介与左下角文字态度短片视窗"
+      className="relative z-10 w-full min-h-[128vh]"
     >
       <div
         id="intro-sticky-stage"
-        className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between px-[5vw] pt-[4.5vh] pb-[4vh]"
+        className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-center px-[5vw] py-[5vh]"
       >
-        <div className="w-full max-w-[1680px] mx-auto flex-1 flex flex-col justify-between gap-6 md:gap-8">
-          {/* Upper ~45% Viewport: Monumental 2-Line Editorial Headline (Lusion Screen-Fill Proportion) */}
+        <div className="w-full max-w-[1680px] mx-auto flex flex-col justify-center gap-7 md:gap-11">
+          {/* Upper Editorial Headline (tightly paired with lower media & sculptural bio) */}
           <div
             id="intro-display-group"
-            className="min-w-0 flex flex-col gap-1 md:gap-2 pt-[1vh] will-change-transform"
+            className="min-w-0 flex flex-col gap-1 md:gap-1.5 will-change-transform"
           >
             <h2
               className="intro-display intro-diag-line velocity-skew font-headline font-bold text-[#4A342E] select-none md:pl-[15vw] will-change-transform"
@@ -111,24 +102,24 @@ export const IntroAndSilkStage: React.FC<IntroAndSilkStageProps> = ({ onOpenSilk
             </p>
           </div>
 
-          {/* Lower ~46% Viewport: Generous ~44vw Bottom-Left Media Window + Airy Right Editorial Copy & Single CTA */}
+          {/* Lower Composition: Bottom-Left Kinetic Text Intro Canvas (Origin for Zone 3 Silk Peel) + Expressive Chinese Bio */}
           <div
             id="intro-bio-group"
-            className="grid grid-cols-1 md:grid-cols-12 gap-y-6 md:gap-x-[5vw] items-start pb-[1vh]"
+            className="grid grid-cols-1 md:grid-cols-12 gap-y-6 md:gap-x-[5vw] items-center"
           >
-            {/* Left Column (~44vw): Large Uncluttered Rounded Media Window (Origin for Zone 3 Silk Pull) */}
-            <div className="md:col-span-6 flex flex-col justify-end">
+            {/* Left Column: 12s Kinetic Typography Intro Canvas (feeds lightweight 32x32 Silk Peel) */}
+            <div className="md:col-span-6 flex flex-col justify-center">
               <div
                 id="silk-peel-slot"
                 role="button"
                 tabIndex={0}
                 data-cursor-label="PLAY"
-                aria-label="播放 12 秒个人态度动态排版快闪片"
-                onClick={onOpenSilkModal}
+                aria-label="展开全屏观看 MYUNAME 12 秒文字态度动态介绍"
+                onClick={(e) => onOpenSilkModal(e.currentTarget.getBoundingClientRect())}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    onOpenSilkModal();
+                    onOpenSilkModal(e.currentTarget.getBoundingClientRect());
                   }
                 }}
                 className="w-full max-w-[640px] rounded-[24px] overflow-hidden border border-[#EED8CC]/90 bg-[#341F1A] shadow-[0_22px_48px_-14px_rgba(164,96,78,0.22)] relative cursor-pointer transition-transform duration-300 ease-out hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78]"
@@ -140,48 +131,32 @@ export const IntroAndSilkStage: React.FC<IntroAndSilkStageProps> = ({ onOpenSilk
                   <canvas
                     id="silk-source-canvas"
                     ref={sourceCanvasRef}
-                    width={1280}
-                    height={720}
-                    data-testid="kinetic-reel-source-canvas"
-                    aria-label="第二屏左下角个人态度动态排版快闪片预览"
+                    width={1120}
+                    height={630}
+                    aria-label="MYUNAME 12 秒文字态度动态介绍预览"
                     className="w-full h-full object-cover block"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Right Column (~44vw): Clean Airy 4-Line Manifesto Paragraph + Single Tactile CTA */}
-            <div className="md:col-span-6 flex flex-col items-start justify-center md:pt-[2vh] gap-7 md:gap-9">
-              <div className="flex flex-col gap-1 max-w-[560px]">
+            {/* Right Column: Large Expressive Chinese Editorial Signature */}
+            <div className="md:col-span-6 flex flex-col items-start justify-center">
+              <div className="flex flex-col gap-2.5 max-w-[600px]">
                 {BIO_LINES.map((line, idx) => (
                   <span key={`bio-line-${idx}`} className="block overflow-hidden">
                     <span
                       data-bio-line={idx}
-                      className="intro-bio-line block font-body text-[clamp(1.05rem,1.42vw,1.38rem)] leading-[1.62] tracking-[0.01em] text-[#4A342E] will-change-transform"
+                      className={`intro-bio-line block font-cn-editorial leading-[1.36] tracking-[0.04em] will-change-transform ${
+                        idx === 0
+                          ? 'text-[clamp(1.9rem,3.1vw,2.95rem)] text-[#4A342E]'
+                          : 'text-[clamp(1.45rem,2.3vw,2.2rem)] text-[#E46B78]'
+                      }`}
                     >
                       {line}
                     </span>
                   </span>
                 ))}
-              </div>
-
-              <div className="overflow-hidden py-1">
-                <div
-                  data-pillar-line={0}
-                  className="intro-pillar-item will-change-transform"
-                >
-                  <button
-                    type="button"
-                    onClick={onOpenSilkModal}
-                    data-cursor-label="PLAY"
-                    className="neo-btn inline-flex items-center gap-3 px-6 py-3 bg-[#FFFCF9] text-[#4A342E] font-mono text-xs font-bold tracking-[0.12em] uppercase cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78]"
-                  >
-                    <span aria-hidden="true" className="text-[#E46B78] text-[10px] leading-none">
-                      ▶
-                    </span>
-                    <span>WATCH ATTITUDE REEL</span>
-                  </button>
-                </div>
               </div>
             </div>
           </div>

@@ -196,3 +196,32 @@ test('shouldEnterFooterMode waits until pedestal nears viewport and ignores uppe
     true
   );
 });
+
+test('gold-leaf drift caps fall speed gracefully and settles with velvet zero-bounce touchdown pulse', () => {
+  const layout = computePedestalLayout(DESKTOP_PEDESTAL, DESKTOP_COLLECTOR);
+  const pose = STACK_PLATFORM_POSES[6]; // Crown 'E' starts highest
+  const target = computeFooterSlotTarget(pose, layout, DESKTOP_VW, DESKTOP_VH, DESKTOP_DIST);
+  const node = createInitialNode();
+
+  let sawPulse = false;
+  let maxFallSpeed = 0;
+
+  for (let f = 0; f < 140; f++) {
+    const landed = stepFooterLetterPhysics(node, pose, target, 6, 7, 1 / 60);
+    if (node.vy < 0) {
+      maxFallSpeed = Math.max(maxFallSpeed, Math.abs(node.vy));
+    }
+    if (landed) {
+      // Velvet stop: vy must immediately settle to 0 (no harsh rebound)
+      assert.equal(node.vy, 0, 'Velvet touchdown should have zero harsh bounce velocity');
+      if ((node.touchdownPulse ?? 0) > 0.2) {
+        sawPulse = true;
+      }
+    }
+  }
+
+  assert.ok(maxFallSpeed <= 300, `Expected gentle gold-leaf glide speed <= 300, got ${maxFallSpeed.toFixed(1)}`);
+  assert.equal(sawPulse, true, 'Expected velvet touchdownPulse > 0.2 on landing');
+  assert.equal(node.isSettledOnFloor, true);
+});
+

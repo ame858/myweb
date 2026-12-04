@@ -22,6 +22,11 @@ import {
   computeMacaronStageLayout,
   createPatisserieMacaron,
 } from '../utils/patisserieMacaron';
+import {
+  RESTING_SPOTLIGHT,
+  evaluateNightThreeLights,
+  stepNightLightingMix,
+} from '../utils/nightPatisserie';
 
 interface Hero3DStageProps {
   userName: string;
@@ -66,6 +71,8 @@ interface LetterNode {
   footerTargetRy: number;
   footerTargetRz: number;
   pushCooldown: number;
+  airTime: number;
+  touchdownPulse: number;
 }
 
 // Pre-allocated scratch helpers outside animation loop
@@ -178,6 +185,12 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     rimLight.position.set(-240, -380, -380);
     scene.add(rimLight);
 
+    // Overhead warm champagne gallery spotlight for After-Hours Night Patisserie Footer
+    const gallerySpot = new THREE.SpotLight(0xffe2be, 0, 2200, Math.PI / 3.6, 0.72, 0);
+    gallerySpot.position.set(-220, 520, 420);
+    scene.add(gallerySpot);
+    scene.add(gallerySpot.target);
+
     const geometries: THREE.BufferGeometry[] = [];
     const materials: THREE.Material[] = [];
 
@@ -217,28 +230,27 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
 
       const faceMat = new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(palette.faceHex),
-        roughness: 0.15,
-        metalness: 0.03,
-        clearcoat: 0.94,
-        clearcoatRoughness: 0.08,
-        iridescence: 0.24,
-        iridescenceIOR: 1.32,
-        sheen: 0.36,
+        roughness: palette.faceRoughness,
+        metalness: palette.faceMetalness,
+        clearcoat: palette.faceClearcoat,
+        clearcoatRoughness: 0.07,
+        iridescence: palette.faceIridescence,
+        iridescenceIOR: 1.35,
+        sheen: palette.faceMetalness < 0.4 ? 0.34 : 0.08,
         sheenRoughness: 0.42,
-        sheenColor: new THREE.Color('#FFF8F3'),
-        envMapIntensity: 1.32,
+        sheenColor: new THREE.Color('#FFF6EC'),
+        envMapIntensity: palette.faceMetalness > 0.5 ? 1.85 : 1.38,
       });
 
       const rimMat = new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(palette.rimHex),
-        roughness: 0.28,
-        metalness: 0.0,
-        clearcoat: 0.52,
-        clearcoatRoughness: 0.16,
-        sheen: 0.52,
-        sheenRoughness: 0.48,
-        sheenColor: new THREE.Color('#FFFFFF'),
-        envMapIntensity: 1.04,
+        roughness: palette.rimRoughness,
+        metalness: palette.rimMetalness,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.14,
+        emissive: new THREE.Color(palette.rimEmissiveHex),
+        emissiveIntensity: 0.06,
+        envMapIntensity: 1.75,
       });
       materials.push(faceMat, rimMat);
 
@@ -294,6 +306,8 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
         footerTargetRy: pose.ry,
         footerTargetRz: pose.rz,
         pushCooldown: 0,
+        airTime: 0,
+        touchdownPulse: 0,
       };
     });
 
@@ -333,8 +347,8 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
 
     const triggerDropInHero = (impulseOriginX?: number) => {
       heroDropped = true;
-      macaronSpinVel += 5.4;
-      macaronBounceVel += 0.34;
+      macaronSpinVel += 3.8;
+      macaronBounceVel += 0.24;
       letterNodes.forEach((node, idx) => {
         const dir =
           typeof impulseOriginX === 'number'
@@ -342,12 +356,13 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
             : idx % 2 === 0
               ? -1
               : 1;
-        node.vy += 180 + Math.random() * 240;
-        node.vx += dir * (80 + Math.random() * 150);
-        node.vz += (Math.random() - 0.5) * 140;
-        node.vrx += (Math.random() - 0.5) * 5.2;
-        node.vry += (Math.random() - 0.5) * 5.8;
-        node.vrz += (Math.random() - 0.5) * 4.4;
+        // Weightless gold-leaf release: soft staggered upward breath + airy flutter
+        node.vy += 48 + (idx % 3) * 26 + Math.random() * 28;
+        node.vx += dir * (28 + Math.random() * 44);
+        node.vz += (Math.random() - 0.5) * 48;
+        node.vrx += (Math.random() - 0.5) * 1.4;
+        node.vry += dir * (0.9 + Math.random() * 0.9);
+        node.vrz += (Math.random() - 0.5) * 1.1;
       });
     };
 
@@ -376,6 +391,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       const hits = _raycaster.intersectObjects(raycastTargets, false);
 
       const cursorEl = document.getElementById('lusion-cursor');
+      const cursorTagEl = cursorEl?.querySelector<HTMLElement>('.cursor-tag') ?? null;
       if (hits.length > 0) {
         const hitMeta = hits[0].object.userData as { kind?: string; index?: number };
         if (hitMeta?.kind === 'letter' && typeof hitMeta.index === 'number') {
@@ -385,8 +401,10 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
           const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
           const scrollProg = Math.min(1, Math.max(0, scrollY / maxScroll));
           if (cursorEl) {
-            cursorEl.textContent =
-              scrollProg > 0.78 ? 'NUDGE!' : heroDropped ? 'POP!' : 'DROP!';
+            if (cursorTagEl) {
+              cursorTagEl.textContent =
+                scrollProg > 0.78 ? 'NUDGE' : heroDropped ? 'POP' : 'DROP';
+            }
             cursorEl.classList.add('cursor-active');
           }
           return;
@@ -395,7 +413,9 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
           hoveredKind = 'macaron';
           hoveredLetterIndex = -1;
           if (cursorEl) {
-            cursorEl.textContent = 'SPIN!';
+            if (cursorTagEl) {
+              cursorTagEl.textContent = 'SPIN';
+            }
             cursorEl.classList.add('cursor-active');
           }
           return;
@@ -406,7 +426,9 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
         hoveredKind = 'none';
         hoveredLetterIndex = -1;
         if (cursorEl) {
-          cursorEl.textContent = '';
+          if (cursorTagEl) {
+            cursorTagEl.textContent = '';
+          }
           cursorEl.classList.remove('cursor-active');
         }
       }
@@ -507,9 +529,39 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       contextLost = false;
     };
 
+    let isNightFooterEnabled = true;
+    let nightSpotX01 = RESTING_SPOTLIGHT.x01;
+    let nightSpotY01 = RESTING_SPOTLIGHT.y01;
+    let nightBlackout01 = 0;
+    let nightLightingMix = 0;
+
+    const handleNightSpotlight = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{
+          enabled?: boolean;
+          x01?: number;
+          y01?: number;
+          blackout01?: number;
+        }>
+      ).detail;
+      if (typeof detail?.enabled === 'boolean') {
+        isNightFooterEnabled = detail.enabled;
+      }
+      if (typeof detail?.x01 === 'number') {
+        nightSpotX01 = detail.x01;
+      }
+      if (typeof detail?.y01 === 'number') {
+        nightSpotY01 = detail.y01;
+      }
+      if (typeof detail?.blackout01 === 'number') {
+        nightBlackout01 = Math.max(0, Math.min(1, detail.blackout01));
+      }
+    };
+
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     window.addEventListener('resize', handleResize);
+    window.addEventListener('myuname:night-spotlight', handleNightSpotlight);
     canvas.addEventListener('webglcontextlost', handleContextLost);
     canvas.addEventListener('webglcontextrestored', handleContextRestored);
 
@@ -660,10 +712,11 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
           node.hoverMix = THREE.MathUtils.damp(node.hoverMix, isHovered ? 1 : 0, 10, dt);
           node.pushCooldown = Math.max(0, node.pushCooldown - dt);
 
-          const releaseThreshold = 0.032 + i * 0.011;
+          // Piano-key sequential release (M -> Y -> U -> N -> A -> M -> E)
+          const releaseThreshold = 0.024 + i * 0.013;
 
           if (inFooterMode && pedestalLayout) {
-            // STAGE 3: Drop Cleanly from Above & Rest Solidly on the Left Biscuit Pedestal
+            // STAGE 3: Weightless Gold-Leaf Descent through Spotlight -> Velvet Touchdown on Champagne-Gold Blade
             node.wasFalling = false;
             node.group.visible = true;
             const pose = node.stackPose;
@@ -683,6 +736,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
               pointerVelX: pointerVelX * depthScale,
               pointerVelY: pointerVelY * depthScale,
             };
+            const wasSettledBefore = node.isSettledOnFloor;
             let landed = false;
             for (let s = 0; s < subSteps; s++) {
               landed = stepFooterLetterPhysics(
@@ -695,39 +749,57 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
                 s === 0 ? pointerNudge : undefined
               );
             }
+            // Dispatch champagne-gold horizon blade ripple the instant a letter kisses the blade!
+            if (!wasSettledBefore && node.isSettledOnFloor && node.touchdownPulse > 0.2) {
+              const spanW = Math.max(1, slotTarget.rightWorldBound - slotTarget.leftWorldBound);
+              const x01 = THREE.MathUtils.clamp(
+                (node.x - slotTarget.leftWorldBound) / spanW,
+                0.08,
+                0.92
+              );
+              window.dispatchEvent(
+                new CustomEvent('myuname:blade-ripple', {
+                  detail: { x01, intensity: node.touchdownPulse, tier: pose.tier },
+                })
+              );
+            }
             if (landed) {
               landedCount++;
             }
           } else if (scrollProgress > releaseThreshold) {
-            // STAGE 2: Leave Zone 1 -> Drop Straight Off Bottom of Screen (No Floating Across Zones 2-4)
+            // STAGE 2: Piano-Key Weightless Gold-Leaf Drift Out of Hero (gentle air drag + slow tumble)
             node.footerInitialized = false;
             node.lastSlotFloorY = null;
             node.isSettledOnFloor = false;
+            node.touchdownPulse = 0;
             const offBottomY = -vh * 0.5 - 280;
             if (!node.wasFalling) {
               node.wasFalling = true;
-              if (scrollProgress > 0.18) {
+              if (scrollProgress > 0.22) {
                 node.y = offBottomY;
                 node.vy = 0;
                 node.vx = 0;
                 node.group.visible = false;
                 continue;
               }
-              node.vx += (Math.random() - 0.5) * 140;
-              node.vy = Math.min(node.vy, -140 - Math.random() * 140);
-              node.vrx = (Math.random() - 0.5) * 4.0;
-              node.vry = (Math.random() - 0.5) * 4.4;
-              node.vrz = (Math.random() - 0.5) * 3.8;
+              const leafDir = i % 2 === 0 ? 1 : -1;
+              node.vx += leafDir * (22 + Math.random() * 28);
+              node.vy = Math.min(node.vy, -36 - (i % 3) * 14);
+              node.vrx = leafDir * (0.55 + Math.random() * 0.45);
+              node.vry = -leafDir * (0.9 + Math.random() * 0.6);
+              node.vrz = leafDir * (0.45 + Math.random() * 0.4);
             }
 
             if (node.y > offBottomY) {
               node.group.visible = true;
-              node.vy -= 2950 * dt;
-              node.x += node.vx * dt;
+              // Viscous gold-leaf air drag & sinusoidal flutter as it glides off-screen
+              node.vy = Math.max(-540, node.vy - 680 * dt);
+              const flutterVx = Math.sin(t * 2.9 + node.fallPhase) * 38;
+              node.x += (node.vx + flutterVx) * dt;
               node.y += node.vy * dt;
               node.z += node.vz * dt;
-              node.vx *= 0.99;
-              node.vz *= 0.96;
+              node.vx *= Math.exp(-1.4 * dt);
+              node.vz *= Math.exp(-1.8 * dt);
 
               node.rx += node.vrx * dt;
               node.ry += node.vry * dt;
@@ -740,22 +812,25 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
             }
           } else if (heroDropped) {
             node.group.visible = true;
-            // STAGE 1B: Clicked in Hero -> Genuine 3D Gravity Drop onto Hero Floor (perspective-safe bounds)
+            // STAGE 1B: Clicked in Hero -> Weightless Slow-Motion Gold-Leaf Drift onto Velvet Hero Floor
             node.wasFalling = false;
             node.footerInitialized = false;
             node.lastSlotFloorY = null;
             node.isSettledOnFloor = false;
 
-            node.vy -= 1580 * dt;
-            node.x += node.vx * dt;
+            // Gentle gold-leaf glide (low gravity + capped terminal velocity + sinusoidal air flutter)
+            node.vy = Math.max(-235, node.vy - 430 * dt);
+            const airFlutter =
+              Math.sin(t * 2.4 + node.fallPhase) * (Math.abs(node.vy) > 12 ? 34 : 0);
+            node.x += (node.vx + airFlutter) * dt;
             node.y += node.vy * dt;
             node.z += node.vz * dt;
 
-            node.vx *= 0.986;
-            node.vz *= 0.94;
+            node.vx *= Math.exp(-1.8 * dt);
+            node.vz *= Math.exp(-2.4 * dt);
             const targetDropZ = Math.min(148, camera.position.z * 0.12) + (i % 3) * 20;
-            node.z = THREE.MathUtils.damp(node.z, targetDropZ, 3.0, dt);
-            node.scale = THREE.MathUtils.damp(node.scale, heroLetterScale * 0.88, 6.5, dt);
+            node.z = THREE.MathUtils.damp(node.z, targetDropZ, 2.8, dt);
+            node.scale = THREE.MathUtils.damp(node.scale, heroLetterScale * 0.88, 5.5, dt);
 
             const { leftBound, rightBound, floorY } = computeHeroDropBoundsAtZ(
               vw,
@@ -767,33 +842,31 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
 
             if (node.x < leftBound) {
               node.x = leftBound;
-              node.vx = Math.abs(node.vx) * 0.66;
-              node.vrz -= 1.8;
+              node.vx = Math.abs(node.vx) * 0.3;
             } else if (node.x > rightBound) {
               node.x = rightBound;
-              node.vx = -Math.abs(node.vx) * 0.66;
-              node.vrz += 1.8;
+              node.vx = -Math.abs(node.vx) * 0.3;
             }
 
-            if (node.y < floorY) {
+            if (node.y <= floorY) {
+              // Velvet touchdown: zero harsh clunk bounce, settles gracefully upright
               node.y = floorY;
-              if (Math.abs(node.vy) > 65) {
-                node.vy = -node.vy * 0.52;
-                node.vrx *= 0.68;
-                node.vry *= 0.68;
-                node.vrz += (Math.random() - 0.5) * 1.4;
-              } else {
-                node.vy = 0;
-                node.vx *= 0.88;
-                node.vrx *= 0.85;
-                node.vry *= 0.85;
-                node.vrz *= 0.85;
-              }
+              node.vy = 0;
+              node.vx *= Math.exp(-6.0 * dt);
+              node.rx += shortestAngleDiff(node.rx, 0) * Math.min(1, dt * 6.5);
+              node.ry += shortestAngleDiff(node.ry, node.restRy * 0.5) * Math.min(1, dt * 6.5);
+              node.rz += shortestAngleDiff(node.rz, node.restRz * 0.6) * Math.min(1, dt * 6.5);
+              node.vrx *= 0.82;
+              node.vry *= 0.82;
+              node.vrz *= 0.82;
+            } else {
+              node.rx += node.vrx * dt;
+              node.ry += node.vry * dt;
+              node.rz += node.vrz * dt;
+              node.vrx *= Math.exp(-1.1 * dt);
+              node.vry *= Math.exp(-1.0 * dt);
+              node.vrz *= Math.exp(-1.1 * dt);
             }
-
-            node.rx += node.vrx * dt;
-            node.ry += node.vry * dt;
-            node.rz += node.vrz * dt;
           } else {
             // STAGE 1A: 3D Orbital Arc Formation — Wrapping Gracefully Around the Macaron
             node.group.visible = true;
@@ -833,12 +906,55 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
           }
         }
 
-        // Sync transforms to Three.js scene
+        // Smoothly transition 3D lighting between bright Parisian Hero & scroll-blackout Spotlight Footer
+        const nightStageActive =
+          inFooterMode || (scrollProgress > 0.55 && nightBlackout01 > 0.04);
+        const steppedNightMix = stepNightLightingMix(
+          nightLightingMix,
+          nightStageActive,
+          isNightFooterEnabled,
+          elapsedSec
+        );
+        nightLightingMix =
+          isNightFooterEnabled && scrollProgress > 0.55
+            ? Math.max(steppedNightMix, nightBlackout01)
+            : steppedNightMix;
+        const lightRig = evaluateNightThreeLights(
+          nightLightingMix,
+          nightSpotX01,
+          nightSpotY01,
+          vw,
+          vh
+        );
+        hemiLight.intensity = lightRig.hemiIntensity;
+        keyLight.intensity = lightRig.keyIntensity;
+        fillLight.intensity = lightRig.fillIntensity;
+        rimLight.intensity = lightRig.rimIntensity;
+        gallerySpot.intensity = lightRig.spotIntensity;
+        gallerySpot.position.set(lightRig.spotPosX, lightRig.spotPosY, 440);
+        gallerySpot.target.position.set(lightRig.spotTargetX, lightRig.spotTargetY, 60);
+        gallerySpot.target.updateMatrixWorld();
+
+        // Sync transforms, velvet touchdown micro-cushion & live brushed-gold rim shimmer
         for (let i = 0; i < n; i++) {
           const node = letterNodes[i];
-          node.group.position.set(node.x, node.y, node.z);
+          const cushionSin = Math.sin(node.touchdownPulse * Math.PI);
+          const cushionY = -cushionSin * node.scale * 0.045;
+          const cushionScaleX = 1 + cushionSin * 0.032;
+          const cushionScaleY = 1 - cushionSin * 0.04;
+
+          node.group.position.set(node.x, node.y + cushionY, node.z);
           node.group.rotation.set(node.rx, node.ry, node.rz);
-          node.group.scale.setScalar(node.scale);
+          node.group.scale.set(
+            node.scale * cushionScaleX,
+            node.scale * cushionScaleY,
+            node.scale
+          );
+          node.rimMat.emissiveIntensity =
+            0.06 +
+            node.hoverMix * 0.28 +
+            nightLightingMix * 0.24 +
+            cushionSin * 0.42;
         }
 
         if (canvas.dataset.footerMode !== (inFooterMode ? 'true' : 'false')) {
@@ -847,6 +963,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
         if (canvas.dataset.footerLanded !== String(landedCount)) {
           canvas.dataset.footerLanded = String(landedCount);
         }
+        canvas.dataset.nightMix = nightLightingMix.toFixed(2);
 
         if (landedCount !== lastReportedAssembled && assembledCbRef.current) {
           lastReportedAssembled = landedCount;
@@ -872,6 +989,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('myuname:night-spotlight', handleNightSpotlight);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
 

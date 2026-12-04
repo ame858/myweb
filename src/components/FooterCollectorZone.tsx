@@ -1,4 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  computeFooterBlackoutProgress,
+  computeSpotlightConeOpacity,
+  NightSpotlightState,
+  RESTING_SPOTLIGHT,
+  stepFooterSpotlight,
+} from '../utils/nightPatisserie';
+import { computeZone4ExitTransition } from '../utils/velvetReveal';
 
 interface FooterCollectorZoneProps {
   userName: string;
@@ -7,7 +15,13 @@ interface FooterCollectorZoneProps {
   onOpenContact: () => void;
 }
 
-const CONTACT_EMAIL = 'hello@myuname.dev';
+interface BladeRipple {
+  id: number;
+  x01: number;
+  intensity: number;
+}
+
+const CONTACT_EMAIL = 'myuname333@gmail.com';
 
 export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
   userName,
@@ -15,178 +29,548 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
   binRef,
   onOpenContact,
 }) => {
-  const [copiedEmail, setCopiedEmail] = useState(false);
+  const isAfterHours = true;
+  const [bladeRipples, setBladeRipples] = useState<BladeRipple[]>([]);
+  const nextRippleIdRef = useRef<number>(1);
 
-  const handleCopyEmail = () => {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(CONTACT_EMAIL).catch(() => {});
-    }
-    setCopiedEmail(true);
-    window.setTimeout(() => setCopiedEmail(false), 1800);
+  const footerRef = useRef<HTMLElement | null>(null);
+  const veilRef = useRef<HTMLDivElement | null>(null);
+  const coneRef = useRef<HTMLDivElement | null>(null);
+  const cursorSpotRef = useRef<HTMLDivElement | null>(null);
+  const fixtureRef = useRef<HTMLDivElement | null>(null);
+  const heroSpotlightTextRef = useRef<HTMLSpanElement | null>(null);
+  const emailLinkRef = useRef<HTMLAnchorElement | null>(null);
+
+  const spotTargetRef = useRef<NightSpotlightState>({ ...RESTING_SPOTLIGHT });
+  const spotCurrentRef = useRef<NightSpotlightState>({ ...RESTING_SPOTLIGHT });
+  const blackoutRef = useRef<number>(0);
+  const isAfterHoursRef = useRef<boolean>(true);
+  isAfterHoursRef.current = isAfterHours;
+
+  // Listen for soft velvet touchdown events from 3D MYUNAME letters to trigger champagne-gold blade ripples
+  useEffect(() => {
+    const timers: number[] = [];
+    const handleBladeRipple = (e: Event) => {
+      const detail = (e as CustomEvent<{ x01?: number; intensity?: number }>).detail;
+      const x01 =
+        typeof detail?.x01 === 'number' && Number.isFinite(detail.x01)
+          ? Math.max(0.06, Math.min(0.94, detail.x01))
+          : 0.5;
+      const intensity =
+        typeof detail?.intensity === 'number' && Number.isFinite(detail.intensity)
+          ? Math.max(0.35, Math.min(1, detail.intensity))
+          : 0.75;
+      const id = nextRippleIdRef.current++;
+      setBladeRipples((prev) => [...prev.slice(-5), { id, x01, intensity }]);
+      const tid = window.setTimeout(() => {
+        setBladeRipples((prev) => prev.filter((r) => r.id !== id));
+      }, 780);
+      timers.push(tid);
+    };
+
+    window.addEventListener('myuname:blade-ripple', handleBladeRipple);
+    return () => {
+      window.removeEventListener('myuname:blade-ripple', handleBladeRipple);
+      timers.forEach((tid) => window.clearTimeout(tid));
+    };
+  }, []);
+
+  // Dispatch immediately when user toggles LIGHT: DIM / BRIGHT
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('myuname:night-spotlight', {
+        detail: {
+          enabled: isAfterHours,
+          x01: spotCurrentRef.current.x01,
+          y01: spotCurrentRef.current.y01,
+          blackout01: isAfterHours ? blackoutRef.current : 0,
+        },
+      })
+    );
+  }, [isAfterHours]);
+
+  // Continuous scroll-driven full-viewport blackout + volumetric overhead spotlight loop
+  useEffect(() => {
+    let rafId = 0;
+    let lastTime = performance.now();
+    let lastDispatch = 0;
+    let lastDispatchedBlackout = -1;
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000));
+      lastTime = now;
+
+      // 1. Smooth cursor spotlight tracking
+      const prevSpot = spotCurrentRef.current;
+      const nextSpot = stepFooterSpotlight(
+        prevSpot,
+        spotTargetRef.current.x01,
+        spotTargetRef.current.y01,
+        dt
+      );
+      spotCurrentRef.current = nextSpot;
+
+      // 2. Seamless scroll-driven full-viewport blackout (ZERO horizontal seam between Zone 4 & Zone 5)
+      const footerEl = footerRef.current;
+      let targetBlackout = 0;
+      if (footerEl) {
+        const rect = footerEl.getBoundingClientRect();
+        const vh = window.innerHeight || 900;
+        targetBlackout = computeFooterBlackoutProgress(rect.top, vh, isAfterHoursRef.current);
+      }
+
+      const prevBlackout = blackoutRef.current;
+      let nextBlackout =
+        prevBlackout + (targetBlackout - prevBlackout) * (1 - Math.exp(-9.5 * dt));
+      if (Math.abs(nextBlackout - targetBlackout) < 0.001) {
+        nextBlackout = targetBlackout;
+      }
+      blackoutRef.current = nextBlackout;
+
+      const coneOpacity = computeSpotlightConeOpacity(nextBlackout);
+
+      // 3. Apply smooth blackout veil + volumetric stage spotlights to the fixed viewport backdrop
+      const veilEl = veilRef.current;
+      if (veilEl) {
+        veilEl.style.opacity = nextBlackout.toFixed(4);
+        veilEl.style.visibility = nextBlackout > 0.002 ? 'visible' : 'hidden';
+        veilEl.style.setProperty('--spot-x', `${(nextSpot.x01 * 100).toFixed(2)}%`);
+        veilEl.style.setProperty('--spot-y', `${(nextSpot.y01 * 100).toFixed(2)}%`);
+      }
+
+      const zone4Exit = computeZone4ExitTransition(nextBlackout);
+      const beamBreathe = 0.94 + Math.sin(now * 0.0017) * 0.06;
+
+      if (coneRef.current) {
+        coneRef.current.style.opacity = (coneOpacity * beamBreathe).toFixed(4);
+        coneRef.current.style.transform = `scaleY(${zone4Exit.spotlightGrowScaleY})`;
+      }
+      if (cursorSpotRef.current) {
+        cursorSpotRef.current.style.opacity = coneOpacity.toFixed(4);
+      }
+      if (fixtureRef.current) {
+        fixtureRef.current.style.opacity = (coneOpacity * beamBreathe).toFixed(4);
+      }
+
+      // Live element-local spotlight specular coordinates for SWEET. metallic text & email hairline
+      if (nextBlackout > 0.05) {
+        const vw = window.innerWidth || 1440;
+        const vh = window.innerHeight || 900;
+        const spotClientX = nextSpot.x01 * vw;
+        const spotClientY = nextSpot.y01 * vh;
+
+        const sweetEl = heroSpotlightTextRef.current;
+        if (sweetEl) {
+          const rect = sweetEl.getBoundingClientRect();
+          const localX = spotClientX - rect.left;
+          const localY = spotClientY - rect.top;
+          sweetEl.style.setProperty('--text-spot-x', `${localX.toFixed(1)}px`);
+          sweetEl.style.setProperty('--text-spot-y', `${localY.toFixed(1)}px`);
+        }
+
+        const mailEl = emailLinkRef.current;
+        if (mailEl) {
+          const rect = mailEl.getBoundingClientRect();
+          const localX = spotClientX - rect.left;
+          mailEl.style.setProperty('--mail-spot-x', `${localX.toFixed(1)}px`);
+        }
+      }
+
+      if (footerEl) {
+        footerEl.dataset.blackout = nextBlackout.toFixed(2);
+      }
+
+      // 4. Dramatically glide Zone 4 upward & dissolve into the dark room as spotlight column opens
+      const tapeEl = document.getElementById('zone-tape');
+      const tapeInnerEl = document.getElementById('zone-tape-inner');
+      if (tapeEl) {
+        tapeEl.style.opacity = zone4Exit.opacity.toFixed(3);
+      }
+      if (tapeInnerEl) {
+        tapeInnerEl.style.transform = `translate3d(0px, ${zone4Exit.translateYPx}px, 0px) scale(${zone4Exit.scale})`;
+      }
+
+      // 5. Sync 3D Three.js stage lighting (SpotLight + ambient dim) with blackout & cursor
+      const spotChanged =
+        Math.abs(nextSpot.x01 - prevSpot.x01) > 0.0005 ||
+        Math.abs(nextSpot.y01 - prevSpot.y01) > 0.0005;
+      const blackoutChanged = Math.abs(nextBlackout - lastDispatchedBlackout) > 0.008;
+
+      if ((now - lastDispatch > 28 && (spotChanged || blackoutChanged)) || lastDispatchedBlackout < 0) {
+        lastDispatch = now;
+        lastDispatchedBlackout = nextBlackout;
+        window.dispatchEvent(
+          new CustomEvent('myuname:night-spotlight', {
+            detail: {
+              enabled: isAfterHoursRef.current,
+              x01: nextSpot.x01,
+              y01: nextSpot.y01,
+              blackout01: nextBlackout,
+            },
+          })
+        );
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      const tapeEl = document.getElementById('zone-tape');
+      if (tapeEl) {
+        tapeEl.style.opacity = '';
+      }
+      const tapeInnerEl = document.getElementById('zone-tape-inner');
+      if (tapeInnerEl) {
+        tapeInnerEl.style.transform = '';
+      }
+    };
+  }, []);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const vw = window.innerWidth || 1;
+    const vh = window.innerHeight || 1;
+    spotTargetRef.current = {
+      x01: e.clientX / vw,
+      y01: e.clientY / vh,
+    };
+  };
+
+  const handlePointerLeave = () => {
+    spotTargetRef.current = { ...RESTING_SPOTLIGHT };
   };
 
   const upperChars = letters.length >= 7 ? letters : Array.from(userName.toUpperCase());
 
   return (
-    <footer
-      id="zone-footer"
-      aria-label="尾屏：左侧 3D 名字饼干台座与右侧极简动态联系区"
-      className="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-16 pb-20 md:py-28 min-h-[78vh] flex items-center"
-    >
-      <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-end">
-        {/* LEFT HALF: Pure Open-Air Stage & Sculptural Biscuit Pedestal (No Boxy Frame) */}
-        <div className="lg:col-span-6 flex flex-col items-center justify-end">
-          <div
-            id="collector-bin"
-            ref={binRef}
-            className="relative w-full min-h-[380px] sm:min-h-[430px] flex flex-col items-center justify-end pb-3 overflow-visible"
-          >
-            {/* Reduced-motion accessible pyramid stack fallback */}
-            <div className="hidden motion-reduce:flex relative z-10 flex-col items-center gap-1 mb-3">
-              <span className="font-headline font-extrabold text-3xl text-[#59362E] -rotate-3">
-                {upperChars[6] ?? 'E'}
-              </span>
-              <div className="flex items-center gap-3">
-                <span className="font-headline font-extrabold text-3xl text-[#4A342E] rotate-6">
-                  {upperChars[4] ?? 'A'}
-                </span>
-                <span className="font-headline font-extrabold text-3xl text-[#88C986] -rotate-6">
-                  {upperChars[5] ?? 'M'}
-                </span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                {upperChars.slice(0, 4).map((ch, idx) => (
-                  <span
-                    key={`reduced-stack-${idx}`}
-                    className={`font-headline font-extrabold text-3xl ${
-                      idx % 2 === 0 ? 'text-[#59362E]' : 'text-[#96D392]'
-                    }`}
-                  >
-                    {ch}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Warm Sculptural Biscuit Plinth + Ambient Floor Shadow */}
-            <div
-              id="footer-pedestal-wrap"
-              className="relative z-10 w-[92%] max-w-[480px] flex flex-col items-center will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
-            >
-              <div
-                id="stack-pedestal-platform"
-                aria-hidden="true"
-                className="w-full h-9 rounded-full bg-gradient-to-b from-[#FFE0C8] via-[#F9BC95] to-[#EB9D73] border-2 border-[#4A342E]/15 shadow-[0_7px_0_#D18762,0_22px_36px_-10px_rgba(164,96,78,0.34)] flex items-center justify-center"
-              >
-                <div className="w-[84%] h-1.5 rounded-full bg-[#FFFDF9]/65 -translate-y-1.5" />
-              </div>
-              <div
-                aria-hidden="true"
-                className="w-[74%] h-3 mt-4 rounded-full bg-[#4A342E]/10 blur-[6px]"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT HALF: Frameless Editorial Contact Composition */}
+    <>
+      {/* Full-Viewport Seamless Scroll-Driven Blackout + Volumetric Overhead Stage Spotlight Veil */}
+      <div
+        id="footer-blackout-veil"
+        ref={veilRef}
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none z-[5] overflow-hidden"
+        style={
+          {
+            opacity: 0,
+            visibility: 'hidden',
+            '--spot-x': `${RESTING_SPOTLIGHT.x01 * 100}%`,
+            '--spot-y': `${RESTING_SPOTLIGHT.y01 * 100}%`,
+            background:
+              'radial-gradient(ellipse 125% 98% at 50% 48%, #100908 0%, #070505 62%, #020202 100%)',
+          } as React.CSSProperties
+        }
+      >
+        {/* Overhead Volumetric Gallery Spotlight Beam descending from ceiling onto 3D MYUNAME Pedestal */}
         <div
-          id="footer-contact-panel"
-          className="lg:col-span-6 flex flex-col justify-end gap-gutter-lg text-left pb-4 lg:pl-8"
+          ref={coneRef}
+          className="absolute inset-0 will-change-transform"
+          style={{ opacity: 0, transformOrigin: '50% 0%' }}
         >
-          <span
-            data-footer-fade="0"
-            data-design-text-token="mono-sm"
-            className="footer-fade-item font-mono text-mono-sm tracking-widest text-[#876960] uppercase will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
-          >
-            05 · CONTACT
-          </span>
-
+          {/* Wide feathered atmospheric volumetric cone (blur applied on wrapper AFTER clip-path) */}
           <div
-            data-footer-fade="1"
-            className="footer-fade-item flex flex-col will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
+            className="absolute -top-12 left-[28.5%] -translate-x-1/2 w-[64vw] min-w-[460px] max-w-[920px] h-[116vh]"
+            style={{ filter: 'blur(42px)' }}
           >
-            <h2
-              data-design-text-token="display-lg"
-              className="font-headline font-bold text-display-lg-mobile md:text-display-lg text-[#4A342E] uppercase tracking-tight leading-[0.98]"
-            >
-              LET&apos;S MAKE
-            </h2>
-            <p
-              data-design-text-token="display-lg"
-              className="font-headline font-semibold italic text-display-lg-mobile md:text-display-lg text-[#E46B78] uppercase tracking-tight leading-[0.98]"
-            >
-              SOMETHING SWEET.
-            </p>
+            <div
+              className="w-full h-full"
+              style={{
+                clipPath: 'polygon(44% 0%, 56% 0%, 92% 100%, 8% 100%)',
+                background:
+                  'linear-gradient(180deg, rgba(255, 236, 206, 0.34) 0%, rgba(255, 212, 172, 0.17) 38%, rgba(255, 188, 146, 0.065) 74%, rgba(7, 5, 5, 0) 100%)',
+              }}
+            />
           </div>
 
+          {/* Tight soft inner core beam for warm museum theater depth */}
           <div
-            data-footer-fade="2"
-            className="footer-fade-item flex flex-wrap items-baseline gap-4 pt-gutter-sm will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
+            className="absolute -top-8 left-[28.5%] -translate-x-1/2 w-[36vw] min-w-[280px] max-w-[520px] h-[102vh]"
+            style={{ filter: 'blur(24px)' }}
           >
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              data-cursor-label="MAIL"
-              className="group relative font-headline text-2xl sm:text-3xl font-bold text-[#4A342E] hover:text-[#C94F5D] transition-colors pb-1"
-            >
-              <span>{CONTACT_EMAIL}</span>
-              <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#EED8CC] group-hover:bg-[#E46B78] transition-colors" />
-            </a>
-
-            <button
-              type="button"
-              data-cursor-label="COPY"
-              onClick={handleCopyEmail}
-              className="font-mono text-xs font-bold tracking-wider text-[#876960] hover:text-[#4A342E] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {copiedEmail ? 'COPIED ✓' : 'COPY ↗'}
-            </button>
+            <div
+              className="w-full h-full"
+              style={{
+                clipPath: 'polygon(43% 0%, 57% 0%, 85% 100%, 15% 100%)',
+                background:
+                  'linear-gradient(180deg, rgba(255, 246, 226, 0.38) 0%, rgba(255, 222, 184, 0.16) 44%, rgba(255, 194, 152, 0.035) 82%, transparent 100%)',
+              }}
+            />
           </div>
 
+          {/* Warm illuminated floor pool glow beneath the biscuit plinth + subtle right editorial bounce light */}
           <div
-            data-footer-fade="3"
-            className="footer-fade-item flex flex-wrap items-center gap-x-7 gap-y-3 pt-gutter-md border-t border-[#EED8CC] will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
-          >
-            <a
-              href="https://github.com/myuname"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-cursor-label="OPEN"
-              className="kinetic-roll font-mono text-xs font-bold tracking-wider text-[#4A342E] hover:text-[#C94F5D] transition-colors whitespace-nowrap shrink-0"
-            >
-              <span className="kinetic-roll-inner" data-hover="GITHUB ↗">
-                GITHUB ↗
-              </span>
-            </a>
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 32% 20% at 28.5% 81%, rgba(255, 202, 158, 0.28) 0%, rgba(255, 168, 128, 0.09) 48%, transparent 78%), radial-gradient(ellipse 38% 50% at 74% 56%, rgba(255, 166, 152, 0.09) 0%, transparent 74%)',
+            }}
+          />
 
-            <a
-              href="https://x.com/myuname"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-cursor-label="OPEN"
-              className="kinetic-roll font-mono text-xs font-bold tracking-wider text-[#4A342E] hover:text-[#C94F5D] transition-colors whitespace-nowrap shrink-0"
-            >
-              <span className="kinetic-roll-inner" data-hover="X / TWITTER ↗">
-                X / TWITTER ↗
-              </span>
-            </a>
+          {/* Subtle warm ceiling lamp aperture gleam */}
+          <div
+            className="absolute top-0 left-[28.5%] -translate-x-1/2 w-56 h-[3px]"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(255, 238, 210, 0.92) 50%, transparent 100%)',
+              boxShadow: '0 0 44px 14px rgba(255, 218, 174, 0.46)',
+            }}
+          />
+        </div>
 
-            <button
-              type="button"
-              data-cursor-label="PING"
-              onClick={onOpenContact}
-              className="kinetic-roll font-mono text-xs font-bold tracking-wider text-[#C94F5D] hover:text-[#4A342E] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span className="kinetic-roll-inner" data-hover="WRITE A NOTE →">
-                WRITE A NOTE →
-              </span>
-            </button>
+        {/* Interactive Cursor Follow-Spotlight sweeping smoothly across the dark gallery */}
+        <div
+          ref={cursorSpotRef}
+          className="absolute inset-0"
+          style={{
+            opacity: 0,
+            background:
+              'radial-gradient(620px circle at var(--spot-x) var(--spot-y), rgba(255, 224, 188, 0.17) 0%, rgba(228, 107, 120, 0.065) 38%, transparent 72%)',
+          }}
+        />
+      </div>
 
-            <span className="ml-auto font-mono text-xs text-[#876960] whitespace-nowrap">
-              {userName} · 2026
-            </span>
+      {/* Completely Transparent Footer Section — Zero Hard Horizontal Border/Seam */}
+      <footer
+        id="zone-footer"
+        ref={footerRef}
+        data-after-hours={isAfterHours ? 'true' : 'false'}
+        data-blackout="0.00"
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        aria-label="尾屏：渐变暗场聚光灯谢幕与极简联系区"
+        className={`relative z-10 w-full bg-transparent overflow-x-clip transition-colors duration-500 ${
+          isAfterHours ? 'text-[#FFF6F0]' : 'text-[#4A342E]'
+        }`}
+      >
+        <div className="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-28 pb-20 md:pt-36 md:pb-28 min-h-[92vh] flex items-center">
+          <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-end">
+            {/* LEFT HALF: Nocturnal Gallery Spotlight Stage & Illuminated Biscuit Pedestal */}
+            <div className="lg:col-span-6 flex flex-col items-center justify-end">
+              <div
+                id="collector-bin"
+                ref={binRef}
+                className="relative w-full min-h-[390px] sm:min-h-[450px] flex flex-col items-center justify-end pb-3 overflow-visible"
+              >
+                {/* Localized warm stage haze directly around the 3D letters */}
+                <div
+                  ref={fixtureRef}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-x-10 -top-24 bottom-0"
+                  style={{
+                    opacity: 0,
+                    background:
+                      'radial-gradient(ellipse 68% 62% at 50% 62%, rgba(255, 214, 174, 0.15) 0%, rgba(255, 184, 146, 0.05) 48%, transparent 76%)',
+                  }}
+                />
+
+                {/* Reduced-motion accessible pyramid stack fallback */}
+                <div className="hidden motion-reduce:flex relative z-10 flex-col items-center gap-1 mb-3">
+                  <span className="font-headline font-bold text-3xl -rotate-3 text-[#E7BE7D]">
+                    {upperChars[6] ?? 'E'}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="font-headline font-bold text-3xl rotate-6 text-[#E46B78]">
+                      {upperChars[4] ?? 'A'}
+                    </span>
+                    <span className="font-headline font-bold text-3xl text-[#F9ECDA] -rotate-6">
+                      {upperChars[5] ?? 'M'}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    {upperChars.slice(0, 4).map((ch, idx) => (
+                      <span
+                        key={`reduced-stack-${idx}`}
+                        className={`font-headline font-bold text-3xl ${
+                          idx === 2
+                            ? 'text-[#E9BE78]'
+                            : idx === 1
+                              ? 'text-[#FBF0DF]'
+                              : 'text-[#E5BC7C]'
+                        }`}
+                      >
+                        {ch}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Option A: Razor-Thin Champagne-Gold Horizon Light Blade + Dark Mirror Reflection Pool */}
+                <div
+                  id="footer-pedestal-wrap"
+                  className="relative z-10 w-[94%] max-w-[490px] flex flex-col items-center will-change-transform motion-reduce:opacity-100 motion-reduce:transform-none"
+                >
+                  {/* Top edge of #stack-pedestal-platform is the exact physics floor for 3D MYUNAME letters */}
+                  <div
+                    id="stack-pedestal-platform"
+                    aria-hidden="true"
+                    className="relative w-full h-10 flex flex-col items-center justify-start overflow-visible"
+                  >
+                    {/* 1.5px Razor Champagne-Gold Horizon Light Blade (draws outward scaleX 0 -> 1 on scroll) */}
+                    <div
+                      id="footer-blade-core"
+                      className="w-full h-[1.5px] origin-center will-change-transform motion-reduce:!transform-none"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, rgba(255,230,194,0) 0%, rgba(255,222,180,0.62) 18%, rgba(255,248,234,0.98) 50%, rgba(255,222,180,0.62) 82%, rgba(255,230,194,0) 100%)',
+                        boxShadow:
+                          '0 0 18px 2px rgba(255, 224, 182, 0.58), 0 0 42px 6px rgba(255, 186, 144, 0.22)',
+                      }}
+                    />
+
+                    {/* Expanding Champagne-Gold Touchdown Shimmer Ripples triggered when letters kiss the blade */}
+                    {bladeRipples.map((r) => (
+                      <React.Fragment key={r.id}>
+                        <span
+                          className="blade-ripple-line pointer-events-none absolute -top-[1px] h-[3px] w-36 -translate-x-1/2 rounded-full"
+                          style={{
+                            left: `${(r.x01 * 100).toFixed(1)}%`,
+                            opacity: r.intensity,
+                            background:
+                              'linear-gradient(90deg, transparent 0%, rgba(255,248,230,0.95) 50%, transparent 100%)',
+                            boxShadow: '0 0 22px 4px rgba(255, 224, 174, 0.72)',
+                          }}
+                        />
+                        <span
+                          className="blade-ripple-ring pointer-events-none absolute -top-2 h-5 w-24 -translate-x-1/2 rounded-full"
+                          style={{
+                            left: `${(r.x01 * 100).toFixed(1)}%`,
+                            border: '1px solid rgba(255, 236, 200, 0.7)',
+                            boxShadow: '0 0 16px rgba(255, 212, 160, 0.4)',
+                          }}
+                        />
+                      </React.Fragment>
+                    ))}
+
+                    {/* Fine specular mirror reflection pool softly blooming beneath the blade */}
+                    <div
+                      id="footer-blade-glow"
+                      className="w-[88%] h-9 -mt-[1px] pointer-events-none will-change-transform motion-reduce:!opacity-100"
+                      style={{
+                        background:
+                          'radial-gradient(ellipse 56% 92% at 50% 0%, rgba(255, 228, 192, 0.26) 0%, rgba(255, 180, 148, 0.09) 46%, rgba(10, 6, 5, 0) 100%)',
+                        filter: 'blur(6px)',
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT HALF: Nocturnal Couture Spotlight-Reactive Typography + Masked Curtain Entrance */}
+            <div
+              id="footer-contact-panel"
+              className="lg:col-span-6 flex flex-col justify-end gap-7 text-left pb-4 lg:pl-6"
+            >
+              {/* Curtain 0: Eyebrow */}
+              <div className="overflow-hidden py-0.5">
+                <span
+                  data-footer-curtain="0"
+                  data-design-text-token="mono-sm"
+                  className="footer-curtain-item block font-mono text-[11px] tracking-[0.24em] uppercase will-change-transform motion-reduce:!opacity-100 motion-reduce:!transform-none text-[#C8ABA0]"
+                >
+                  05 · AFTER HOURS · SPOTLIGHT
+                </span>
+              </div>
+
+              {/* Curtains 1 & 2: Couture Mixed Hairline Outline + Monumental Live Spotlight Metallic Italic */}
+              <h2
+                data-design-text-token="display-xl"
+                className="flex flex-col select-none"
+              >
+                <span className="overflow-hidden py-1 -my-1">
+                  <span
+                    data-footer-curtain="1"
+                    className="footer-curtain-item flex items-center gap-4 md:gap-5 tracking-[0.14em] will-change-transform motion-reduce:!opacity-100 motion-reduce:!transform-none"
+                  >
+                    <span className="footer-couture-outline font-headline font-bold uppercase text-[clamp(1.7rem,3.2vw,3.05rem)] leading-[1.06] whitespace-nowrap">
+                      LET&apos;S MAKE IT
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:block h-[1px] flex-1 max-w-[140px]"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, rgba(255,224,188,0.68) 0%, rgba(255,159,169,0.22) 70%, transparent 100%)',
+                      }}
+                    />
+                  </span>
+                </span>
+
+                <span className="overflow-hidden pt-2 pb-4 -mb-4">
+                  <span
+                    ref={heroSpotlightTextRef}
+                    data-footer-curtain="2"
+                    data-spotlight-hero="true"
+                    className="footer-curtain-item footer-spotlight-metallic block font-headline italic font-semibold uppercase text-[clamp(4.4rem,9.4vw,8.6rem)] leading-[0.88] tracking-[-0.032em] pr-[0.08em] will-change-transform motion-reduce:!opacity-100 motion-reduce:!transform-none"
+                  >
+                    SWEET.
+                  </span>
+                </span>
+              </h2>
+
+              {/* Curtain 3: Spotlight-Reactive Email Link */}
+              <div className="overflow-hidden pt-3 pb-1">
+                <div
+                  data-footer-curtain="3"
+                  className="footer-curtain-item flex flex-wrap items-baseline gap-4 will-change-transform motion-reduce:!opacity-100 motion-reduce:!transform-none"
+                >
+                  <a
+                    ref={emailLinkRef}
+                    href={`mailto:${CONTACT_EMAIL}`}
+                    data-cursor-label="MAIL"
+                    className="group relative inline-block font-headline italic font-semibold text-[clamp(1.7rem,3vw,2.65rem)] leading-tight tracking-[-0.018em] transition-[letter-spacing] duration-300 hover:tracking-[0.01em] pb-2"
+                  >
+                    <span className="footer-email-spotlight">{CONTACT_EMAIL}</span>
+                    <span
+                      className="absolute left-0 right-0 bottom-0 h-[1px] transition-opacity duration-300 opacity-65 group-hover:opacity-100"
+                      style={{
+                        background:
+                          'radial-gradient(150px circle at var(--mail-spot-x, 32%) 50%, rgba(255,248,230,1) 0%, rgba(255,168,176,0.72) 48%, rgba(255,228,196,0.16) 100%)',
+                      }}
+                    />
+                  </a>
+                </div>
+              </div>
+
+              {/* Curtain 4: Minimalist Links + Colophon */}
+              <div className="overflow-hidden pt-1">
+                <div
+                  data-footer-curtain="4"
+                  className="footer-curtain-item flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-5 border-t border-[#FFE6D4]/15 will-change-transform motion-reduce:!opacity-100 motion-reduce:!transform-none"
+                >
+                  <a
+                    href="https://github.com/myuname"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-cursor-label="OPEN"
+                    className="kinetic-roll font-mono text-[11px] font-bold tracking-[0.14em] transition-colors whitespace-nowrap shrink-0 text-[#F5E7DF] hover:text-[#FF9AA6]"
+                  >
+                    <span className="kinetic-roll-inner" data-hover="GITHUB ↗">
+                      GITHUB ↗
+                    </span>
+                  </a>
+
+                  <button
+                    type="button"
+                    data-cursor-label="PING"
+                    onClick={onOpenContact}
+                    className="kinetic-roll font-mono text-[11px] font-bold tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap shrink-0 text-[#FF9AA6] hover:text-[#FFF6F0]"
+                  >
+                    <span className="kinetic-roll-inner" data-hover="WRITE A NOTE →">
+                      WRITE A NOTE →
+                    </span>
+                  </button>
+
+                  <span className="ml-auto font-mono text-[11px] tracking-[0.12em] whitespace-nowrap text-[#A88C82]">
+                    {userName} · 2026
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </footer>
+      </footer>
+    </>
   );
 };

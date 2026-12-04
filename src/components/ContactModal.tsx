@@ -13,11 +13,22 @@ export const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose }) =
 
   useEffect(() => {
     if (!isOpen) return;
+    const prevHtml = document.documentElement.style.overflow;
+    const prevBody = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    window.dispatchEvent(new CustomEvent('myuname:scroll-lock', { detail: { locked: true } }));
+
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      document.documentElement.style.overflow = prevHtml;
+      document.body.style.overflow = prevBody;
+      window.dispatchEvent(new CustomEvent('myuname:scroll-lock', { detail: { locked: false } }));
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;

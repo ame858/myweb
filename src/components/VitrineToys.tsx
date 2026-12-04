@@ -913,41 +913,15 @@ export const OvenTeaserStage: React.FC<OvenTeaserStageProps> = ({
             </div>
           </div>
         )}
-
-        <p className="mt-3 font-body text-xs text-[#876960] text-center max-w-[26ch] leading-relaxed">
-          {isOpenSlot
-            ? '故意留空的玻璃橱窗，等待下一件让我兴奋的创作。'
-            : '正在调教糖霜次表面光泽，烤好后会直接开放实时试玩。'}
-        </p>
       </div>
 
-      {/* Bottom Oven Bake Progress + Interactive Pre-heat Nudge Button */}
-      <div className="relative z-10 flex flex-col gap-2.5">
+      {/* Bottom Oven Bake Progress Hairline */}
+      <div className="relative z-10 flex flex-col gap-2">
         <div className="w-full h-1.5 rounded-full bg-[#EED8CC] overflow-hidden">
           <div
             className="h-full rounded-full bg-[#E46B78] transition-all duration-500"
             style={{ width: `${Math.min(100, progress + preheatState.nudges * 2)}%` }}
           />
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] text-[#876960] tabular-nums">
-            {totalNudges} 位访客已催更
-          </span>
-          <button
-            type="button"
-            onClick={handleNudgeClick}
-            aria-label={`为 ${work.title} 升温催更`}
-            className={`px-3.5 py-1.5 rounded-full font-mono text-[11px] font-bold tracking-wider border-2 border-[#4A342E]/15 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78] ${
-              justNudged
-                ? 'scale-105 bg-[#E46B78] text-[#FFF8F3]'
-                : preheatState.userNudged
-                  ? 'bg-[#FFE8A3] text-[#4A342E] hover:bg-[#FFD5B8]'
-                  : 'bg-[#FFFCF9] text-[#4A342E] hover:bg-[#FFE8A3]'
-            }`}
-          >
-            {justNudged ? '升温 +3°C!' : preheatState.userNudged ? '继续升温 +1' : '帮我升温 +1'}
-          </button>
         </div>
       </div>
     </div>

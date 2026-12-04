@@ -24,12 +24,12 @@ import { ContactModal } from './components/ContactModal';
 
 const PREHEAT_STORAGE_KEY = 'myuname_vitrine_preheat_v1';
 
-const SILK_REEL_WORK: WorkItem = {
+const KINETIC_INTRO_WORK: WorkItem = {
   index: '00',
   kicker: 'PERSONAL MANIFESTO · 01',
   discipline: 'Kinetic Type / WebGL Silk',
-  title: 'ATTITUDE REEL',
-  subtitleCn: '12 秒个人态度动态排版快闪片',
+  title: 'ATTITUDE IN MOTION',
+  subtitleCn: '12 秒个人态度文字动态介绍',
   motion: 'a',
   cursorLabel: 'PLAY',
   headerBgClass: 'bg-[#FFB7B2]',
@@ -39,23 +39,36 @@ const SILK_REEL_WORK: WorkItem = {
   statusLabel: 'PERSONAL REEL',
   kind: 'kinetic-reel',
   bgHex: '#341F1A',
-  imageAlt: 'MYUNAME 12秒个人态度动态排版快闪片',
+  imageAlt: 'MYUNAME 12 秒个人态度文字动态介绍',
   year: '2026',
-  role: 'Kinetic Typography · 64×64 Silk',
-  stack: ['Canvas2D Motion', 'Fraunces Display', 'Three.js 64×64 Cloth', 'Web Audio 120 BPM'],
+  role: 'Kinetic Typography · 32×32 Silk',
+  stack: ['Canvas2D Motion', 'Fraunces Display', 'Three.js 32×32 Silk', 'Web Audio 120 BPM'],
   summary:
-    '一段 12 秒 6 幕节奏感实时渲染的个人态度快闪片：从第二屏小窗抽离，通过 64×64 WebGL 曲面丝滑展开成全屏视界。点击下方章节可随时跳转，或开启 120 BPM 柔和节拍声效。',
+    '一段 12 秒 6 幕节奏感实时渲染的个人态度文字介绍：从第二屏小窗抽离，经 32×32 WebGL 丝绸画布无缝展开到第三屏全幅影院。',
 };
 
 export default function App() {
   const ribbonCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const webglCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const silkCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const cursorRef = useRef<HTMLDivElement | null>(null);
   const binRef = useRef<HTMLDivElement | null>(null);
 
-  // Modals
+  // Full-bleed theater takeover state (with card-origin FLIP rect & filmstrip direction)
   const [selectedWork, setSelectedWork] = useState<WorkItem | null>(null);
+  const [theaterOriginRect, setTheaterOriginRect] = useState<DOMRect | null>(null);
+  const [theaterSlideDir, setTheaterSlideDir] = useState<'open' | 'next' | 'prev'>('open');
   const [isContactOpen, setIsContactOpen] = useState(false);
+
+  const handleOpenWork = useCallback((work: WorkItem, originRect?: DOMRect) => {
+    setTheaterOriginRect(originRect ?? null);
+    setTheaterSlideDir('open');
+    setSelectedWork(work);
+  }, []);
+
+  const handleCloseWork = useCallback(() => {
+    setSelectedWork(null);
+    setTheaterOriginRect(null);
+  }, []);
 
   // Shared "In the Oven" pre-heat nudges persisted locally
   const [preheatMap, setPreheatMap] = useState<Record<string, OvenPreheatState>>(() => {
@@ -86,20 +99,24 @@ export default function App() {
 
   useLusionEngine({
     ribbonCanvasRef,
-    webglCanvasRef,
+    silkCanvasRef,
     cursorRef,
     onActiveZoneChange: handleActiveZoneChange,
   });
 
   const handleNavigateWork = useCallback(
     (direction: 'prev' | 'next') => {
-      if (!selectedWork || selectedWork.index === '00') return;
+      if (!selectedWork) return;
       const idx = SELECTED_WORKS.findIndex((w) => w.index === selectedWork.index);
-      if (idx === -1) return;
       const nextIdx =
-        direction === 'next'
-          ? (idx + 1) % SELECTED_WORKS.length
-          : (idx - 1 + SELECTED_WORKS.length) % SELECTED_WORKS.length;
+        idx === -1
+          ? direction === 'next'
+            ? 0
+            : SELECTED_WORKS.length - 1
+          : direction === 'next'
+            ? (idx + 1) % SELECTED_WORKS.length
+            : (idx - 1 + SELECTED_WORKS.length) % SELECTED_WORKS.length;
+      setTheaterSlideDir(direction);
       setSelectedWork(SELECTED_WORKS[nextIdx]);
     },
     [selectedWork]
@@ -123,19 +140,24 @@ export default function App() {
         aria-hidden="true"
       />
 
-      {/* Three.js + GLSL Curved Soft-Tape & Silk Takeover WebGL Overlay */}
+      {/* Lightweight 32x32 VideoTexture Silk Cloth Peel Canvas (active ONLY during Zone 2 -> Zone 3 scroll transition, zero water ripple) */}
       <canvas
-        id="lusion-webgl-canvas"
-        ref={webglCanvasRef}
-        className="fixed inset-0 w-screen h-screen pointer-events-none z-20"
+        id="silk-webgl-canvas"
+        ref={silkCanvasRef}
+        className="fixed inset-0 w-screen h-screen pointer-events-none z-[28]"
+        style={{ visibility: 'hidden' }}
         aria-hidden="true"
       />
 
       {/* Unified Hero 3D Macaron Sculpture + Extruded MYUNAME Letters Stage */}
       <Hero3DStage userName={USER_NAME} joltTick={0} />
 
-      {/* Custom Lusion-Style Interactive Cursor */}
-      <div id="lusion-cursor" ref={cursorRef} aria-hidden="true" />
+      {/* Precision Hollow-Ring Interactive Cursor + Offset Micro-Label (Zero Occlusion) */}
+      <div id="lusion-cursor" ref={cursorRef} aria-hidden="true">
+        <span className="cursor-ring" />
+        <span className="cursor-dot" />
+        <span className="cursor-tag" />
+      </div>
 
       <main id="top" className="relative overflow-x-clip">
         {/* Subtle Zone 02 Left-Loop Ribbon (SVG Fallback when WebGL unavailable) */}
@@ -167,12 +189,12 @@ export default function App() {
 
         <ShatteredHeroZone userName={USER_NAME} />
 
-        <IntroAndSilkStage onOpenSilkModal={() => setSelectedWork(SILK_REEL_WORK)} />
+        <IntroAndSilkStage onOpenSilkModal={(rect) => handleOpenWork(KINETIC_INTRO_WORK, rect)} />
 
-        <SilkReelStage onOpenSilkModal={() => setSelectedWork(SILK_REEL_WORK)} />
+        <SilkReelStage onOpenSilkModal={(rect) => handleOpenWork(KINETIC_INTRO_WORK, rect)} />
 
         <KineticGalleryZone
-          onSelectWork={setSelectedWork}
+          onSelectWork={handleOpenWork}
           preheatMap={preheatMap}
           onNudgeOven={handleNudgeOven}
         />
@@ -187,12 +209,15 @@ export default function App() {
 
       <WorkDetailModal
         work={selectedWork}
-        onClose={() => setSelectedWork(null)}
-        onNavigate={selectedWork && selectedWork.index !== '00' ? handleNavigateWork : undefined}
+        originRect={theaterOriginRect}
+        slideDirection={theaterSlideDir}
+        totalCount={SELECTED_WORKS.length}
+        onClose={handleCloseWork}
+        onNavigate={handleNavigateWork}
         preheatState={selectedWork ? preheatMap[selectedWork.index] : undefined}
         onNudgeOven={handleNudgeOven}
         onOpenContact={() => {
-          setSelectedWork(null);
+          handleCloseWork();
           setIsContactOpen(true);
         }}
       />

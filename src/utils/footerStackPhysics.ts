@@ -55,6 +55,10 @@ export interface FooterLetterPhysicsState {
   footerTargetRy: number;
   footerTargetRz: number;
   pushCooldown: number;
+  /** Optional elapsed airborne time for sinusoidal gold-leaf flutter */
+  airTime?: number;
+  /** Optional 0..1 velvet micro-cushion decay triggered upon soft touchdown */
+  touchdownPulse?: number;
 }
 
 export interface FooterPointerNudge {
@@ -64,9 +68,8 @@ export interface FooterPointerNudge {
   pointerVelY: number;
 }
 
-// 3-Tier Pyramid Stack resting solidly on the Footer Biscuit Platform:
+// 3-Tier Pyramid Stack resting gracefully on the Champagne-Gold Horizon Blade:
 // Tier 0 (base 4: M Y U N) -> Tier 1 (middle 2: A M) -> Tier 2 (crown: E)
-// Glyph half-height is 0.55 + bevelSize 0.085 = 0.635; yUnits=0.65 seats bottom bevel flush on deck.
 export const STACK_PLATFORM_POSES: StackPlatformPose[] = [
   { tier: 0, xUnits: -1.72, yUnits: 0.65, zOffset: 44, rx: 0.04, ry: 0.12, rz: -0.05 },
   { tier: 0, xUnits: -0.58, yUnits: 0.65, zOffset: 54, rx: -0.03, ry: -0.1, rz: 0.04 },
@@ -77,7 +80,9 @@ export const STACK_PLATFORM_POSES: StackPlatformPose[] = [
   { tier: 2, xUnits: 0.0, yUnits: 3.09, zOffset: 72, rx: 0.04, ry: 0.1, rz: -0.05 },
 ];
 
-const FOOTER_GRAVITY = 2150;
+// Aerodynamic Weightless Gold-Leaf Drift constants (soft gravity + viscous air drag + velvet stop)
+export const GOLD_LEAF_GRAVITY = 780;
+export const GOLD_LEAF_TERMINAL_FALL_SPEED = 270;
 const BASE_SPAN_UNITS = 4.78;
 const LETTER_HALF_WIDTH_UNITS = 0.58;
 
@@ -97,8 +102,8 @@ export function shortestAngleDiff(current: number, target: number): number {
 }
 
 /**
- * Determines whether the footer biscuit pedestal is sufficiently in view to
- * catch and display the stacked 3D letters.
+ * Determines whether the footer horizon blade is sufficiently in view to
+ * receive and display the 3D letters descending through the overhead spotlight.
  */
 export function shouldEnterFooterMode(
   scrollProgress: number,
@@ -112,13 +117,12 @@ export function shouldEnterFooterMode(
   if (collectorRect.height < 40 || pedestalRect.width < 60) {
     return false;
   }
-  // Activate once the pedestal itself approaches or enters the viewport
   return pedestalRect.top < vh + 140 && collectorRect.bottom > 60;
 }
 
 /**
- * Computes CSS-pixel layout metrics anchored directly to the biscuit pedestal DOM rect
- * so all 4 base letters always fit comfortably inside the flat top of the pedestal.
+ * Computes CSS-pixel layout metrics anchored directly to the champagne-gold horizon blade DOM rect
+ * so all 4 base letters always fit cleanly inside the illuminated span.
  */
 export function computePedestalLayout(
   pedestalRect: RectBounds,
@@ -132,14 +136,13 @@ export function computePedestalLayout(
   const cssLetterScale = clamp(Math.min(scaleByPedestal, scaleByHeight, 64), 30, 64);
 
   const pedestalCenterDomX = pedestalRect.left + pedestalRect.width * 0.5;
-  // Seat letters cleanly onto the upper highlight surface of the biscuit plinth
+  // Seat letters cleanly on the top edge of the razor-thin champagne-gold light blade
   const deckTopDomY = pedestalRect.top + 3;
 
   const halfLetterMargin = cssLetterScale * LETTER_HALF_WIDTH_UNITS;
   const rawMinX = pedestalRect.left + capInset + halfLetterMargin;
   const rawMaxX = pedestalRect.right - capInset - halfLetterMargin;
 
-  // Safeguard if pedestal is extremely narrow
   const minLetterDomX = rawMinX <= rawMaxX ? rawMinX : pedestalCenterDomX;
   const maxLetterDomX = rawMinX <= rawMaxX ? rawMaxX : pedestalCenterDomX;
 
@@ -153,9 +156,9 @@ export function computePedestalLayout(
 }
 
 /**
- * Converts a CSS-pixel target on the pedestal into exact Three.js world coordinates
- * at depth `pose.zOffset`, compensating for perspective projection so letters sit
- * pixel-aligned ON TOP of the DOM pedestal with zero downward/sideways perspective drift.
+ * Converts a CSS-pixel target on the horizon blade into exact Three.js world coordinates
+ * at depth `pose.zOffset`, compensating for perspective projection so letters rest
+ * pixel-aligned ON TOP of the light blade with zero perspective drift.
  */
 export function computeFooterSlotTarget(
   pose: StackPlatformPose,
@@ -166,7 +169,6 @@ export function computeFooterSlotTarget(
 ): FooterLetterSlotTarget {
   const safeDist = Math.max(200, cameraDist);
   const z = Math.min(pose.zOffset, safeDist * 0.45);
-  // Perspective unprojection scale: at z > 0 (closer to camera), divide by dist/(dist-z)
   const depthScale = (safeDist - z) / safeDist;
 
   const rawSlotDomX = layout.pedestalCenterDomX + pose.xUnits * layout.cssLetterScale;
@@ -191,14 +193,12 @@ export function computeFooterSlotTarget(
 }
 
 /**
- * Advances one 3D letter in Footer Collector Mode by `dt` seconds.
- *
- * Key guarantees:
- * 1. Letters drop in from ABOVE the pedestal (tiered cascade) rather than bursting from below,
- *    eliminating the one-way gate bug where scrolling caused letters to fall into the abyss.
- * 2. Floor collision (`y >= target.floorWorldY`) is UNCONDITIONAL every frame.
- * 3. Horizontal bounds (`[leftWorldBound, rightWorldBound]`) strictly match the biscuit pedestal.
- * 4. Resting letters track smooth vertical scroll motion of the pedestal without jitter or sinking.
+ * Advances one 3D letter in Footer Spotlight Mode using Weightless Gold-Leaf Drift physics:
+ * 1. Letters glide down sequentially from inside the overhead spotlight beam with low terminal velocity
+ *    and delicate sinusoidal leaf-flutter sway (reminiscent of the Gold Leaf film).
+ * 2. Touchdown on the champagne-gold light blade is VELVET-SOFT (zero harsh clunk bounce),
+ *    triggering a gentle `touchdownPulse` cushion & shimmer ripple.
+ * 3. Unconditional floor catch (`y >= target.floorWorldY`) and horizontal bounds containment.
  */
 export function stepFooterLetterPhysics(
   node: FooterLetterPhysicsState,
@@ -217,31 +217,38 @@ export function stepFooterLetterPhysics(
     node.footerTargetRx = pose.rx;
     node.footerTargetRy = pose.ry;
     node.footerTargetRz = pose.rz;
+    node.airTime = 0;
+    node.touchdownPulse = 0;
 
-    const spreadOffset = (index - (totalLetters - 1) * 0.5) * 10;
-    node.x = clamp(target.worldX + spreadOffset, target.leftWorldBound, target.rightWorldBound);
-    // Drop cleanly from ABOVE the pedestal in a crisp tier-by-tier cascade:
-    // Tier 0 lands first, Tier 1 lands on Tier 0, Tier 2 crowns the stack.
-    const dropHeight = 140 + pose.tier * 82 + (index % 2) * 22;
+    // Gentle staggered starting altitude inside the spotlight column (tier-by-tier gold-leaf cascade)
+    const leafOffset = (index - (totalLetters - 1) * 0.5) * 14;
+    node.x = clamp(target.worldX + leafOffset, target.leftWorldBound, target.rightWorldBound);
+    const dropHeight = 130 + pose.tier * 66 + (index % 3) * 18;
     node.y = target.floorWorldY + dropHeight;
     node.z = target.worldZ;
     node.scale = target.worldScale;
 
-    node.vx = (target.worldX - node.x) * 1.6;
-    node.vy = -180 - pose.tier * 40;
+    node.vx = (target.worldX - node.x) * 0.9;
+    node.vy = -88 - pose.tier * 14;
     node.vz = 0;
 
+    // Delicate angled gold-leaf entry tilt
     const dir = index % 2 === 0 ? 1 : -1;
-    node.rx = pose.rx + dir * 0.24;
-    node.ry = pose.ry - dir * 0.36;
-    node.rz = pose.rz + dir * 0.28;
-    node.vrx = -dir * 1.4;
-    node.vry = dir * 1.8;
-    node.vrz = -dir * 1.6;
+    node.rx = pose.rx + dir * 0.34;
+    node.ry = pose.ry - dir * 0.48;
+    node.rz = pose.rz + dir * 0.26;
+    node.vrx = -dir * 0.65;
+    node.vry = dir * 0.85;
+    node.vrz = -dir * 0.55;
     node.lastSlotFloorY = target.floorWorldY;
   }
 
-  // Carry already-landed letters smoothly with the pedestal as the user scrolls up/down
+  node.airTime = (node.airTime ?? 0) + safeDt;
+  if ((node.touchdownPulse ?? 0) > 0) {
+    node.touchdownPulse = Math.max(0, (node.touchdownPulse ?? 0) - safeDt * 1.9);
+  }
+
+  // Carry already-landed letters smoothly with the horizon blade as the user scrolls
   if (node.lastSlotFloorY !== null) {
     const deltaFloorY = target.floorWorldY - node.lastSlotFloorY;
     if (node.isSettledOnFloor && Math.abs(deltaFloorY) < 160) {
@@ -252,76 +259,91 @@ export function stepFooterLetterPhysics(
   }
   node.lastSlotFloorY = target.floorWorldY;
 
-  // Apply gravity & horizontal centering spring onto the letter's pedestal slot
-  node.vy -= FOOTER_GRAVITY * safeDt;
-  node.vx += ((target.worldX - node.x) * 30 - node.vx * 6.4) * safeDt;
+  const heightAboveFloor = Math.max(0, node.y - target.floorWorldY);
 
-  // Optional mouse-sweep nudge pops settled letters playfully before they land back on the pedestal
+  // Soft gold-leaf gravity + viscous air drag (terminal glide velocity capped cleanly)
+  node.vy -= GOLD_LEAF_GRAVITY * safeDt;
+  if (node.vy < -GOLD_LEAF_TERMINAL_FALL_SPEED) {
+    node.vy = -GOLD_LEAF_TERMINAL_FALL_SPEED;
+  }
+  // Gentle upward air resistance if lifted by cursor breeze
+  if (node.vy > 0) {
+    node.vy *= Math.exp(-2.8 * safeDt);
+  }
+
+  // Delicate sinusoidal leaf flutter while airborne, smoothly fading out before landing
+  const flutterMix = clamp((heightAboveFloor - 18) / 95, 0, 1);
+  const flutterForce =
+    Math.sin((node.airTime ?? 0) * 3.2 + index * 1.17) * 68 * flutterMix;
+
+  // Silky horizontal centering onto the letter's spotlight slot
+  node.vx += ((target.worldX - node.x) * 24 + flutterForce - node.vx * 6.2) * safeDt;
+
+  // Graceful cursor breeze: sweeping across a settled letter gently floats & spins it like weightless gold leaf
   if (nudge) {
     const dxMouse = node.x - nudge.pointerWorldX;
     const dyMouse = node.y - nudge.pointerWorldY;
     const distMouse = Math.hypot(dxMouse, dyMouse);
-    const pushRadius = target.worldScale * 0.88;
+    const pushRadius = target.worldScale * 0.92;
     const cursorSpeed = Math.hypot(nudge.pointerVelX, nudge.pointerVelY);
 
     if (distMouse < pushRadius && node.pushCooldown <= 0 && cursorSpeed > 65) {
-      node.pushCooldown = 0.16;
+      node.pushCooldown = 0.22;
       node.isSettledOnFloor = false;
-      const pushVx = clamp(nudge.pointerVelX * 0.34, -360, 360);
-      const pushVy = clamp(180 + cursorSpeed * 0.16, 180, 420);
+      const pushVx = clamp(nudge.pointerVelX * 0.22, -240, 240);
+      const pushVy = clamp(120 + cursorSpeed * 0.11, 120, 245);
       node.vx += pushVx;
       node.vy = Math.max(node.vy, pushVy);
-      node.vrz += clamp(-pushVx * 0.008, -3.6, 3.6);
-      node.vry += (index % 2 === 0 ? 1 : -1) * 1.8;
+      node.vrz += clamp(-pushVx * 0.005, -1.8, 1.8);
+      node.vry += (index % 2 === 0 ? 1 : -1) * 1.15;
     }
   }
 
   node.x += node.vx * safeDt;
   node.y += node.vy * safeDt;
-  node.z = damp(node.z, target.worldZ, 7.5, safeDt);
-  node.scale = damp(node.scale, target.worldScale, 9.0, safeDt);
+  node.z = damp(node.z, target.worldZ, 6.5, safeDt);
+  node.scale = damp(node.scale, target.worldScale, 8.5, safeDt);
 
-  // Strict horizontal containment within the biscuit pedestal surface
+  // Strict horizontal containment within the illuminated horizon blade span
   if (node.x < target.leftWorldBound) {
     node.x = target.leftWorldBound;
-    node.vx = Math.abs(node.vx) * 0.45;
+    node.vx = Math.abs(node.vx) * 0.28;
   } else if (node.x > target.rightWorldBound) {
     node.x = target.rightWorldBound;
-    node.vx = -Math.abs(node.vx) * 0.45;
+    node.vx = -Math.abs(node.vx) * 0.28;
   }
 
-  // UNCONDITIONAL solid floor catch: a letter can NEVER sink below its pedestal tier
+  // UNCONDITIONAL velvet touchdown: zero harsh clunk bounce, kisses the champagne-gold blade softly
   let landed = false;
   if (node.y <= target.floorWorldY) {
+    const impactSpeed = Math.abs(node.vy);
     node.y = target.floorWorldY;
-    if (node.vy < -120) {
-      node.vy = -node.vy * 0.3;
-      node.vrz += clamp((target.worldX - node.x) * 0.015, -1.2, 1.2);
-      node.isSettledOnFloor = false;
-    } else {
-      node.vy = 0;
-      node.isSettledOnFloor = true;
+    node.vy = 0;
+    if (!node.isSettledOnFloor && impactSpeed > 18) {
+      node.touchdownPulse = clamp(impactSpeed / GOLD_LEAF_TERMINAL_FALL_SPEED, 0.35, 1.0);
     }
+    node.isSettledOnFloor = true;
     landed = true;
   } else if (node.y > target.floorWorldY + 6) {
     node.isSettledOnFloor = false;
   }
 
-  // Rotation dynamics: free tumble while airborne, crisp upright settle when resting on pedestal
-  if (node.y > target.floorWorldY + 14) {
+  // Graceful slow-motion rotation while gliding, silky velvet alignment as it approaches the blade
+  if (heightAboveFloor > 24) {
+    const swayTilt = Math.cos((node.airTime ?? 0) * 3.2 + index * 1.17) * 0.18 * flutterMix;
     node.rx += node.vrx * safeDt;
     node.ry += node.vry * safeDt;
-    node.rz += node.vrz * safeDt;
-    node.vrx *= 0.98;
-    node.vry *= 0.98;
-    node.vrz *= 0.98;
+    node.rz += (node.vrz + swayTilt) * safeDt;
+    node.vrx *= Math.exp(-2.2 * safeDt);
+    node.vry *= Math.exp(-2.0 * safeDt);
+    node.vrz *= Math.exp(-2.2 * safeDt);
   } else {
-    node.rx += shortestAngleDiff(node.rx, node.footerTargetRx) * Math.min(1, safeDt * 10);
-    node.ry += shortestAngleDiff(node.ry, node.footerTargetRy) * Math.min(1, safeDt * 10);
-    node.rz += (shortestAngleDiff(node.rz, node.footerTargetRz) * 9 + node.vrz) * safeDt;
+    node.rx += shortestAngleDiff(node.rx, node.footerTargetRx) * Math.min(1, safeDt * 9.5);
+    node.ry += shortestAngleDiff(node.ry, node.footerTargetRy) * Math.min(1, safeDt * 9.5);
+    node.rz += (shortestAngleDiff(node.rz, node.footerTargetRz) * 8.5 + node.vrz) * safeDt;
     node.vrx *= 0.78;
     node.vry *= 0.78;
-    node.vrz *= 0.8;
+    node.vrz *= 0.78;
   }
 
   return landed;

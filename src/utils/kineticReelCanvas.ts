@@ -13,18 +13,40 @@ const BODY_FONT = '"Plus Jakarta Sans", "Noto Sans SC", system-ui, sans-serif';
 const MONO_FONT = '"DM Mono", ui-monospace, monospace';
 
 let sharedEpochMs: number | null = null;
+let sharedScrubSec: number | null = null;
 let cachedGrainPattern: CanvasPattern | null = null;
 let cachedGrainCtx: CanvasRenderingContext2D | null = null;
 
 /**
- * Shared monotonic reel clock so Zone 2 mini-screen, Zone 3 WebGL cloth,
+ * Shared monotonic reel clock so Zone 2 mini-screen, Zone 3 WebGL liquid cinema,
  * and reduced-motion fallbacks stay locked to the exact same millisecond frame.
  */
 export function getSharedReelTimeSec(nowMs: number = performance.now()): number {
+  if (sharedScrubSec !== null) {
+    return sharedScrubSec;
+  }
   if (sharedEpochMs === null) {
     sharedEpochMs = nowMs;
   }
   return Math.max(0, (nowMs - sharedEpochMs) / 1000);
+}
+
+/**
+ * Temporarily pin the shared kinetic reel to a scrubbed timestamp (e.g. while dragging Zone 3).
+ */
+export function setSharedReelScrubTime(timeSec: number): void {
+  if (!Number.isFinite(timeSec)) return;
+  const wrapped = ((timeSec % 12) + 12) % 12;
+  sharedScrubSec = wrapped;
+}
+
+/**
+ * Resume live playback seamlessly from the scrubbed timestamp.
+ */
+export function releaseSharedReelScrub(nowMs: number = performance.now()): void {
+  if (sharedScrubSec === null) return;
+  sharedEpochMs = nowMs - sharedScrubSec * 1000;
+  sharedScrubSec = null;
 }
 
 function getGrainPattern(ctx: CanvasRenderingContext2D): CanvasPattern | null {
@@ -163,20 +185,6 @@ function drawScene01Intro(
     ctx.stroke();
     ctx.restore();
   }
-
-  // Bilingual micro-caption
-  const subT = clamp01((sceneProgress - 0.45) / 0.22);
-  const fSub = Math.round(h * 0.036);
-  drawMaskedLine(
-    ctx,
-    '一个把好奇心做成互动体验的独立创作者',
-    cx,
-    cy + h * 0.225,
-    `500 ${fSub}px ${BODY_FONT}`,
-    'rgba(255, 248, 243, 0.86)',
-    subT,
-    fSub
-  );
 }
 
 function drawScene02Honesty(
@@ -250,20 +258,6 @@ function drawScene02Honesty(
     ctx.fillText('Just Real Craft.', 0, 0);
     ctx.restore();
   }
-
-  // Chinese editorial subline
-  const subT = clamp01((sceneProgress - 0.54) / 0.22);
-  const fSub = Math.round(h * 0.036);
-  drawMaskedLine(
-    ctx,
-    '不堆虚头巴脑的头衔 · 只用心打磨眼前每一次交互',
-    cx,
-    cy + h * 0.23,
-    `500 ${fSub}px ${BODY_FONT}`,
-    scene.secondaryHex,
-    subT,
-    fSub
-  );
 }
 
 function drawScene03Traits(
@@ -330,19 +324,6 @@ function drawScene03Traits(
     ctx.fillStyle = i === activeWordIdx ? scene.accentHex : 'rgba(255, 248, 243, 0.34)';
     ctx.fillRect(startX + i * (barW + gap), barY, barW, barH);
   }
-
-  // Bilingual tagline
-  const fSub = Math.round(h * 0.036);
-  drawMaskedLine(
-    ctx,
-    '对代码保持好奇 · 对动效保持玩心 · 对细节有点执拗',
-    cx,
-    cy + h * 0.24,
-    `500 ${fSub}px ${BODY_FONT}`,
-    'rgba(255, 248, 243, 0.92)',
-    clamp01(sceneProgress / 0.25),
-    fSub
-  );
 }
 
 function drawScene04Triad(
@@ -504,20 +485,6 @@ function drawScene05Making(
 
   drawMixedRow('STILL', 'EXPLORING,', cy - h * 0.095, t1, scene.fgHex, scene.accentHex);
   drawMixedRow('ALWAYS', 'MAKING.', cy + h * 0.09, t2, scene.fgHex, scene.secondaryHex);
-
-  // Bilingual bottom line
-  const subT = clamp01((sceneProgress - 0.52) / 0.22);
-  const fSub = Math.round(h * 0.036);
-  drawMaskedLine(
-    ctx,
-    '保持探索，永远在动手创造下一件好玩的作品',
-    cx,
-    cy + h * 0.24,
-    `500 ${fSub}px ${BODY_FONT}`,
-    'rgba(255, 232, 214, 0.84)',
-    subT,
-    fSub
-  );
 }
 
 function drawScene06Signoff(
