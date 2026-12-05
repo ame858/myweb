@@ -532,6 +532,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     let isNightFooterEnabled = true;
     let nightSpotX01 = RESTING_SPOTLIGHT.x01;
     let nightSpotY01 = RESTING_SPOTLIGHT.y01;
+    let nightBeamX01 = 0.285;
     let nightBlackout01 = 0;
     let nightLightingMix = 0;
 
@@ -541,6 +542,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
           enabled?: boolean;
           x01?: number;
           y01?: number;
+          beamX01?: number;
           blackout01?: number;
         }>
       ).detail;
@@ -552,6 +554,9 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       }
       if (typeof detail?.y01 === 'number') {
         nightSpotY01 = detail.y01;
+      }
+      if (typeof detail?.beamX01 === 'number') {
+        nightBeamX01 = detail.beamX01;
       }
       if (typeof detail?.blackout01 === 'number') {
         nightBlackout01 = Math.max(0, Math.min(1, detail.blackout01));
@@ -924,7 +929,8 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
           nightSpotX01,
           nightSpotY01,
           vw,
-          vh
+          vh,
+          nightBeamX01
         );
         hemiLight.intensity = lightRig.hemiIntensity;
         keyLight.intensity = lightRig.keyIntensity;

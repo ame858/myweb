@@ -5,6 +5,17 @@ export interface NightSpotlightState {
   y01: number;
 }
 
+export interface FooterBeamAnchor {
+  /** Viewport-normalized X [0..1] of the overhead spotlight center (locked to pedestal center) */
+  beamX01: number;
+  /** Viewport-normalized Y [0..1] of the pedestal floor pool glow */
+  floorY01: number;
+  /** Viewport-normalized X [0..1] for the subtle editorial bounce light */
+  editorialX01: number;
+  /** Resting cursor-spotlight anchor centered over the pyramid */
+  restingSpot: NightSpotlightState;
+}
+
 export interface ThreeNightLightRig {
   hemiIntensity: number;
   keyIntensity: number;
@@ -64,6 +75,43 @@ export function stepNightLightingMix(
 }
 
 /**
+ * Compute live viewport-normalized overhead spotlight coordinates anchored to the actual
+ * rendered pedestal bounding box so zoom, mobile/tablet stacking, and ultrawide layouts stay dead-center.
+ */
+export function computeFooterBeamAnchor(
+  pedestalRect: { left: number; top: number; width: number; height: number } | null,
+  viewportW: number,
+  viewportH: number
+): FooterBeamAnchor {
+  const vw = Math.max(320, Number.isFinite(viewportW) ? viewportW : 1440);
+  const vh = Math.max(320, Number.isFinite(viewportH) ? viewportH : 900);
+
+  if (!pedestalRect || pedestalRect.width <= 0) {
+    return {
+      beamX01: 0.285,
+      floorY01: 0.81,
+      editorialX01: 0.74,
+      restingSpot: { ...RESTING_SPOTLIGHT },
+    };
+  }
+
+  const beamX01 = clamp((pedestalRect.left + pedestalRect.width * 0.5) / vw, 0.08, 0.92);
+  const floorY01 = clamp((pedestalRect.top + 8) / vh, 0.18, 0.94);
+  const isStackedSingleCol = Math.abs(beamX01 - 0.5) < 0.08;
+  const editorialX01 = isStackedSingleCol ? 0.5 : 0.74;
+
+  return {
+    beamX01,
+    floorY01,
+    editorialX01,
+    restingSpot: {
+      x01: beamX01,
+      y01: clamp(floorY01 - 0.28, 0.18, 0.68),
+    },
+  };
+}
+
+/**
  * Compute synchronized Three.js light intensities and overhead warm gallery spotlight coordinates.
  * At nightMix = 0, preserves exact daytime Hero 3-point lighting values.
  */
@@ -72,15 +120,18 @@ export function evaluateNightThreeLights(
   spotX01: number,
   spotY01: number,
   viewportW: number,
-  viewportH: number
+  viewportH: number,
+  beamX01: number = 0.285
 ): ThreeNightLightRig {
   const m = clamp(nightMix, 0, 1);
   const sx = clamp(spotX01, 0.06, 0.94);
   const sy = clamp(spotY01, 0.1, 0.9);
+  const bx = clamp(beamX01, 0.08, 0.92);
   const vw = Math.max(320, viewportW);
   const vh = Math.max(320, viewportH);
 
-  // Subtle overhead warm gallery spotlight following cursor while staying centered near the sculpture
+  // Overhead warm gallery spotlight anchored to actual pedestal X while softly tracking cursor
+  const pedestalWorldX = (bx - 0.5) * vw;
   const worldSpotTargetX = (sx - 0.5) * vw * 0.72;
   const worldSpotTargetY = (0.5 - sy) * vh * 0.65;
 
@@ -90,9 +141,9 @@ export function evaluateNightThreeLights(
     fillIntensity: lerp(0.98, 0.34, m),
     rimIntensity: lerp(1.3, 2.55, m),
     spotIntensity: lerp(0, 3.85, m),
-    spotPosX: worldSpotTargetX * 0.55 - vw * 0.12,
+    spotPosX: lerp(pedestalWorldX, worldSpotTargetX, 0.35),
     spotPosY: vh * 0.62,
-    spotTargetX: worldSpotTargetX,
+    spotTargetX: lerp(pedestalWorldX, worldSpotTargetX, 0.65),
     spotTargetY: worldSpotTargetY,
   };
 }

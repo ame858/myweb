@@ -154,7 +154,7 @@ export function evaluateLiquidSilkSample(
   const localP = silkWhipEase(rawLocal);
 
   const midP = (headP + tailP) * 0.5;
-  const endFlat = smoothstep(midP, 0, 0.028) * smoothstep(midP, 1, 0.972);
+  const endFlat = smoothstep(midP, 0, 0.035) * (1 - smoothstep(midP, 0.92, 0.982));
   const arch = Math.sin(localP * Math.PI) * endFlat;
   const globalEnv = Math.sin(midP * Math.PI) * endFlat;
   const silkEnv = arch * (0.42 + 0.58 * globalEnv);

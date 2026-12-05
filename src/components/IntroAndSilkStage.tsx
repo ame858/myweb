@@ -35,7 +35,9 @@ export const IntroAndSilkStage: React.FC<IntroAndSilkStageProps> = ({ onOpenSilk
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Initial crisp frame immediately
+    let frameRev = 1;
     drawKineticReelFrame(ctx, 1120, 630, 0.85);
+    canvas.dataset.frameRev = String(frameRev);
     if (prefersReducedMotion) return;
 
     let rafId = 0;
@@ -44,23 +46,26 @@ export const IntroAndSilkStage: React.FC<IntroAndSilkStageProps> = ({ onOpenSilk
     const tick = (nowMs: number) => {
       // Sleep completely when user is far away (Zone 1 top idle or Zone 4/5) or when Zone 3 native canvas took over
       const introEl = document.getElementById('zone-intro');
-      const reelEl = document.getElementById('zone-reel');
+      const reelFrame = document.getElementById('reel-target-frame');
       const silkCanvas = document.getElementById('silk-webgl-canvas');
       const vh = window.innerHeight || 900;
 
       const introRect = introEl?.getBoundingClientRect();
-      const reelRect = reelEl?.getBoundingClientRect();
       const silkActive = silkCanvas ? silkCanvas.style.visibility === 'visible' : false;
+      const zone3Dominant =
+        !silkActive &&
+        Boolean(reelFrame) &&
+        Number.parseFloat(reelFrame!.style.opacity || '0') > 0.5;
       const introNearViewport =
         Boolean(introRect) && introRect!.bottom > -120 && introRect!.top < vh + 180;
-      const reelUpperActive =
-        Boolean(reelRect) && reelRect!.top > -180 && reelRect!.top < vh + 120;
 
-      if (introNearViewport || silkActive || reelUpperActive) {
+      if (!zone3Dominant && (introNearViewport || silkActive)) {
         // Smooth 30fps cap keeps CPU/memory effortless while staying synced for zero-flash handoffs
         if (nowMs - lastDrawMs >= 28) {
           lastDrawMs = nowMs;
           drawKineticReelFrame(ctx, 1120, 630, getSharedReelTimeSec(nowMs));
+          frameRev += 1;
+          canvas.dataset.frameRev = String(frameRev);
         }
       }
 

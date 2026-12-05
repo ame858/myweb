@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   RESTING_SPOTLIGHT,
+  computeFooterBeamAnchor,
   computeFooterBlackoutProgress,
   computeSpotlightConeOpacity,
   evaluateNightThreeLights,
@@ -58,4 +59,21 @@ test('computeFooterBlackoutProgress smoothly dims across the Zone 4 -> Footer ru
   assert.equal(computeSpotlightConeOpacity(0.1), 0);
   assert.ok(computeSpotlightConeOpacity(0.6) > 0.35);
   assert.equal(computeSpotlightConeOpacity(1), 1);
+});
+
+test('computeFooterBeamAnchor locks spotlight center onto pedestal across desktop, ultrawide, and zoomed single-column layouts', () => {
+  // Zoomed / mobile single-column: pedestal centered at x=450 in 900px viewport
+  const stacked = computeFooterBeamAnchor({ left: 250, top: 380, width: 400, height: 40 }, 900, 900);
+  assert.ok(Math.abs(stacked.beamX01 - 0.5) < 1e-6);
+  assert.equal(stacked.editorialX01, 0.5);
+  assert.ok(Math.abs(stacked.restingSpot.x01 - 0.5) < 1e-6);
+
+  // Ultrawide desktop 2-column: pedestal centered at x=860 in 2560px viewport (~33.6%)
+  const ultra = computeFooterBeamAnchor({ left: 615, top: 680, width: 490, height: 40 }, 2560, 1080);
+  assert.ok(Math.abs(ultra.beamX01 - 860 / 2560) < 1e-6);
+  assert.equal(ultra.editorialX01, 0.74);
+
+  // Fallback when pedestal is not yet measured
+  const fallback = computeFooterBeamAnchor(null, 1440, 900);
+  assert.equal(fallback.beamX01, 0.285);
 });

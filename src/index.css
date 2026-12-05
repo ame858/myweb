@@ -728,3 +728,39 @@ body.ribbon-webgl-active #narrative-lines-svg {
   -webkit-text-fill-color: transparent;
 }
 
+/* Zone 5: Bullet-Time Floating Gold-Leaf & Cream Bokeh Motes */
+@keyframes odysseyMoteFloat {
+  0% {
+    transform: translate3d(0px, 18px, 0) scale(0.78);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--mote-peak, 0.65);
+  }
+  52% {
+    transform: translate3d(var(--mote-dx, 14px), -22px, 0) scale(1.08);
+    opacity: var(--mote-peak, 0.65);
+  }
+  84% {
+    opacity: calc(var(--mote-peak, 0.65) * 0.72);
+  }
+  100% {
+    transform: translate3d(calc(var(--mote-dx, 14px) * -0.45), -64px, 0) scale(0.72);
+    opacity: 0;
+  }
+}
+
+.odyssey-mote {
+  position: absolute;
+  border-radius: 9999px;
+  animation: odysseyMoteFloat var(--mote-dur, 7.5s) ease-in-out var(--mote-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odyssey-mote {
+    animation: none;
+    opacity: 0;
+  }
+}
+

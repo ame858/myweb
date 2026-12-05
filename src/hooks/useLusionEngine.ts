@@ -746,8 +746,8 @@ export function useLusionEngine({
         );
 
         const updateSilkCamera = () => {
-          const vw = window.innerWidth || 1440;
-          const vh = window.innerHeight || 900;
+          const vw = silkCanvas.clientWidth || document.documentElement.clientWidth || window.innerWidth || 1440;
+          const vh = silkCanvas.clientHeight || window.innerHeight || 900;
           sRenderer.setSize(vw, vh, false);
           sCamera.aspect = vw / vh;
           const fovRad = (SILK_FOV * Math.PI) / 180;
@@ -763,8 +763,27 @@ export function useLusionEngine({
         canvasTex.generateMipmaps = false;
         canvasTex.colorSpace = THREE.NoColorSpace;
 
+        const targetCanvasTex = reelLiveCanvas
+          ? new THREE.CanvasTexture(reelLiveCanvas)
+          : canvasTex;
+        if (targetCanvasTex !== canvasTex) {
+          targetCanvasTex.minFilter = THREE.LinearFilter;
+          targetCanvasTex.magFilter = THREE.LinearFilter;
+          targetCanvasTex.generateMipmaps = false;
+          targetCanvasTex.colorSpace = THREE.NoColorSpace;
+        }
+
         const silkUniforms = {
           uTexture: { value: canvasTex },
+          uTargetTexture: { value: targetCanvasTex },
+          uSourceSize: { value: new THREE.Vector2(silkSourceCanvas.width || 1120, silkSourceCanvas.height || 630) },
+          uTargetTexSize: {
+            value: new THREE.Vector2(
+              reelLiveCanvas?.width || 1280,
+              reelLiveCanvas?.height || 720
+            ),
+          },
+          uTargetMix: { value: 0.0 },
           uHeadP: { value: 0 },
           uTailP: { value: 0 },
           uStretch: { value: 0 },
@@ -813,8 +832,8 @@ export function useLusionEngine({
               float localP = whipEase(rawLocal);
 
               float midP = 0.5 * (uHeadP + uTailP);
-              // Endpoint deadzone guarantees exact 0.0000 distortion/sheen before DOM handoff
-              float endFlat = smoothstep(0.0, 0.028, midP) * smoothstep(1.0, 0.972, midP);
+              // Spec-compliant GLSL smoothstep (edge0 < edge1) guarantees exact 0.0000 distortion/sheen well before DOM handoff
+              float endFlat = smoothstep(0.0, 0.035, midP) * (1.0 - smoothstep(0.92, 0.982, midP));
               float arch = sin(localP * 3.14159265) * endFlat;
               float globalEnv = sin(midP * 3.14159265) * endFlat;
               float silkEnv = arch * (0.42 + 0.58 * globalEnv);
@@ -868,6 +887,10 @@ export function useLusionEngine({
           `,
           fragmentShader: /* glsl */ `
             uniform sampler2D uTexture;
+            uniform sampler2D uTargetTexture;
+            uniform vec2 uSourceSize;
+            uniform vec2 uTargetTexSize;
+            uniform float uTargetMix;
             uniform vec2 uCurrentSize;
             uniform float uRadius;
 
@@ -880,13 +903,31 @@ export function useLusionEngine({
               return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
             }
 
+            vec2 coverUvFor(vec2 uv, vec2 texSize, vec2 boxSize) {
+              float texAspect = texSize.x / max(texSize.y, 1.0);
+              float boxAspect = boxSize.x / max(boxSize.y, 1.0);
+              if (abs(texAspect - boxAspect) < 0.01) return uv;
+              if (boxAspect < texAspect) {
+                float sx = boxAspect / texAspect;
+                return vec2((uv.x - 0.5) * sx + 0.5, uv.y);
+              } else {
+                float sy = texAspect / boxAspect;
+                return vec2(uv.x, (uv.y - 0.5) * sy + 0.5);
+              }
+            }
+
             void main() {
               vec2 localPx = (vUv - 0.5) * uCurrentSize;
               float dist = roundedBoxSDF(localPx, uCurrentSize * 0.5, uRadius);
               float alpha = 1.0 - smoothstep(-1.0, 1.0, dist);
               if (alpha <= 0.002) discard;
 
-              vec4 texColor = texture2D(uTexture, vUv);
+              vec4 srcColor = texture2D(uTexture, coverUvFor(vUv, uSourceSize, uCurrentSize));
+              vec4 texColor = srcColor;
+              if (uTargetMix > 0.001) {
+                vec4 dstColor = texture2D(uTargetTexture, coverUvFor(vUv, uTargetTexSize, uCurrentSize));
+                texColor = mix(srcColor, dstColor, uTargetMix);
+              }
 
               // True 3D normal satin cloth lighting (zero specular/shade at rest & dock)
               vec3 N = normalize(vNormal);
@@ -921,21 +962,44 @@ export function useLusionEngine({
 
         // Pre-compile GLSL shader & upload initial CanvasTexture on mount to eliminate first-scroll GPU compile hitch
         canvasTex.needsUpdate = true;
+        if (targetCanvasTex !== canvasTex) {
+          targetCanvasTex.needsUpdate = true;
+        }
         sRenderer.compile(sScene, sCamera);
         sRenderer.render(sScene, sCamera);
         sRenderer.clear();
 
         let silkVisible = false;
+        let lastUploadedRev = '';
+        let lastUploadedTargetRev = '';
         silkHandle = {
           render: (silk, startRect, targetRect) => {
-            const vw = window.innerWidth || 1440;
-            const vh = window.innerHeight || 900;
+            const vw = silkCanvas.clientWidth || document.documentElement.clientWidth || window.innerWidth || 1440;
+            const vh = silkCanvas.clientHeight || window.innerHeight || 900;
             const midP = 0.5 * (silk.headP + silk.tailP);
 
             const startCx = startRect.left + startRect.width * 0.5 - vw * 0.5;
             const startCy = vh * 0.5 - (startRect.top + startRect.height * 0.5);
             const targetCx = targetRect.left + targetRect.width * 0.5 - vw * 0.5;
             const targetCy = vh * 0.5 - (targetRect.top + targetRect.height * 0.5);
+
+            const isPortraitTarget =
+              targetCanvasTex !== canvasTex && targetRect.height > targetRect.width * 1.05;
+            const targetMix = isPortraitTarget
+              ? THREE.MathUtils.smoothstep(midP, 0.28, 0.78)
+              : 0.0;
+
+            silkUniforms.uTargetMix.value = targetMix;
+            silkUniforms.uSourceSize.value.set(
+              silkSourceCanvas.width || 1120,
+              silkSourceCanvas.height || 630
+            );
+            if (reelLiveCanvas) {
+              silkUniforms.uTargetTexSize.value.set(
+                reelLiveCanvas.width || 1280,
+                reelLiveCanvas.height || 720
+              );
+            }
 
             silkUniforms.uHeadP.value = silk.headP;
             silkUniforms.uTailP.value = silk.tailP;
@@ -961,7 +1025,18 @@ export function useLusionEngine({
               silkVisible = true;
               silkCanvas.style.visibility = 'visible';
             }
-            canvasTex.needsUpdate = true;
+            const currentRev = silkSourceCanvas.dataset.frameRev ?? '';
+            if (!currentRev || currentRev !== lastUploadedRev) {
+              lastUploadedRev = currentRev;
+              canvasTex.needsUpdate = true;
+            }
+            if (isPortraitTarget && reelLiveCanvas && targetCanvasTex !== canvasTex) {
+              const targetRev = `${reelLiveCanvas.width}x${reelLiveCanvas.height}:${reelLiveCanvas.dataset.frameRev ?? ''}`;
+              if (targetRev !== lastUploadedTargetRev) {
+                lastUploadedTargetRev = targetRev;
+                targetCanvasTex.needsUpdate = true;
+              }
+            }
             sRenderer.render(sScene, sCamera);
           },
           sleep: () => {
@@ -976,6 +1051,9 @@ export function useLusionEngine({
             silkGeo.dispose();
             silkMat.dispose();
             canvasTex.dispose();
+            if (targetCanvasTex !== canvasTex) {
+              targetCanvasTex.dispose();
+            }
             sRenderer.dispose();
           },
         };
@@ -1053,14 +1131,15 @@ export function useLusionEngine({
       restDomFrames: 0,
       wasSettled: false,
       wasTakingOver: false,
+      prewarmedDock: false,
     };
 
     const applySilkChoreography = (silk: DualDampedSilkState, dockedAlpha: number) => {
       if (!silkSlot || !silkMedia || !reelTargetFrame || !reelStickyStage) return;
 
       const stageRect = reelStickyStage.getBoundingClientRect();
-      const vw = window.innerWidth || 1440;
-      const vh = window.innerHeight || 900;
+      const vw = silkCanvas?.clientWidth || document.documentElement.clientWidth || window.innerWidth || 1440;
+      const vh = silkCanvas?.clientHeight || window.innerHeight || 900;
       const targetW = reelTargetFrame.offsetWidth || Math.min(vw * 0.94, 1520);
       const targetH = reelTargetFrame.offsetHeight || targetW * (9 / 16);
       // Lock target center to viewport center while approaching (stageRect.top >= 0) so silk peels UP-RIGHT into Zone 3
@@ -1069,7 +1148,7 @@ export function useLusionEngine({
           ? (vh - targetH) * 0.5
           : stageRect.top + (stageRect.height - targetH) * 0.5;
       const targetRect = {
-        left: (vw - targetW) * 0.5,
+        left: stageRect.left + (stageRect.width - targetW) * 0.5,
         top: lockedTop,
         width: targetW,
         height: targetH,
@@ -1083,18 +1162,35 @@ export function useLusionEngine({
       const takingOver = maxP > 0.004;
 
       if (silkHandle) {
-        const settled = minP >= 0.985;
+        // Require sticky stage to have actually pinned (stageRect.top <= 1) before handing off to DOM so there is 0px vertical snap
+        const settled = minP >= 0.988 && stageRect.top <= 1;
         const syncNowSec = getSharedReelTimeSec();
 
+        const liveW = reelLiveCanvas?.width || 1280;
+        const liveH = reelLiveCanvas?.height || 720;
+
+        // Single warm-up paint right before docking avoids heavy draw + layer promote spike on the handoff frame
+        if (!settled && minP >= 0.9 && !handoffState.prewarmedDock && reelLiveCtx && reelLiveCanvas) {
+          handoffState.prewarmedDock = true;
+          drawKineticReelFrame(reelLiveCtx, liveW, liveH, syncNowSec);
+          reelLiveCanvas.dataset.frameRev = String(Date.now());
+        }
+        if (minP < 0.75) {
+          handoffState.prewarmedDock = false;
+        }
+
         // Synchronize 2D canvas frame on every handoff boundary so both layers share the BIT-IDENTICAL scene & timestamp
-        if (takingOver && !handoffState.wasTakingOver && silkSourceCtx) {
+        if (takingOver && !handoffState.wasTakingOver && silkSourceCtx && silkSourceCanvas) {
           drawKineticReelFrame(silkSourceCtx, 1120, 630, syncNowSec);
+          silkSourceCanvas.dataset.frameRev = String(Date.now());
         }
-        if (settled && !handoffState.wasSettled && reelLiveCtx) {
-          drawKineticReelFrame(reelLiveCtx, 1280, 720, syncNowSec);
+        if (settled && !handoffState.wasSettled && reelLiveCtx && reelLiveCanvas) {
+          drawKineticReelFrame(reelLiveCtx, liveW, liveH, syncNowSec);
+          reelLiveCanvas.dataset.frameRev = String(Date.now());
         }
-        if (!settled && handoffState.wasSettled && silkSourceCtx) {
+        if (!settled && handoffState.wasSettled && silkSourceCtx && silkSourceCanvas) {
           drawKineticReelFrame(silkSourceCtx, 1120, 630, syncNowSec);
+          silkSourceCanvas.dataset.frameRev = String(Date.now());
         }
 
         // Double-buffered zero-flicker overlap:
@@ -1141,8 +1237,9 @@ export function useLusionEngine({
         reelTargetFrame.style.transform = 'none';
         reelTargetFrame.style.borderRadius = '14px';
         reelTargetFrame.style.opacity = showZone3Dom ? '1' : '0';
+        reelTargetFrame.style.boxShadow = 'none';
         if (reelLiveCanvas) {
-          reelLiveCanvas.style.opacity = showZone3Dom ? '1' : '0';
+          reelLiveCanvas.style.opacity = '1';
         }
         handoffState.dockedDomFrames = settled
           ? Math.min(10, handoffState.dockedDomFrames + 1)
@@ -1155,9 +1252,6 @@ export function useLusionEngine({
         }
 
         reelTargetFrame.style.pointerEvents = settledIn > 0.35 ? 'auto' : 'none';
-        reelTargetFrame.style.boxShadow = showZone3Dom
-          ? `0 32px 72px -18px rgba(74, 52, 46, 0.30), 0 0 0 1px rgba(238, 216, 204, ${(0.75 * settledIn).toFixed(3)})`
-          : 'none';
 
         handoffState.wasSettled = settled;
         handoffState.wasTakingOver = takingOver || handoffState.restDomFrames < 1;
@@ -1187,8 +1281,9 @@ export function useLusionEngine({
         reelTargetFrame.style.opacity = takingOver ? '1' : '0';
         reelTargetFrame.style.transform = reveal.cssTransform;
         reelTargetFrame.style.borderRadius = `${reveal.borderRadiusPx}px`;
+        reelTargetFrame.style.boxShadow = 'none';
         if (reelLiveCanvas) {
-          reelLiveCanvas.style.opacity = takingOver ? '1' : '0';
+          reelLiveCanvas.style.opacity = '1';
         }
         const settledIn = THREE.MathUtils.smoothstep(minP, 0.82, 0.99) * dockedAlpha;
         if (reelStageOverlay) {
@@ -1196,9 +1291,6 @@ export function useLusionEngine({
           reelStageOverlay.style.transform = `translate3d(0px, ${((1 - settledIn) * 14).toFixed(1)}px, 0px)`;
         }
         reelTargetFrame.style.pointerEvents = settledIn > 0.35 ? 'auto' : 'none';
-        reelTargetFrame.style.boxShadow = takingOver
-          ? `0 30px 68px -18px rgba(74, 52, 46, ${(0.28 * midP).toFixed(3)}), 0 0 0 1.5px rgba(238, 216, 204, ${(0.88 * settledIn).toFixed(3)})`
-          : 'none';
       }
     };
 

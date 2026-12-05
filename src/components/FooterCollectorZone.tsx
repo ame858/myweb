@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  computeFooterBeamAnchor,
   computeFooterBlackoutProgress,
   computeSpotlightConeOpacity,
   NightSpotlightState,
@@ -38,12 +39,16 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
   const coneRef = useRef<HTMLDivElement | null>(null);
   const cursorSpotRef = useRef<HTMLDivElement | null>(null);
   const fixtureRef = useRef<HTMLDivElement | null>(null);
+  const pedestalRef = useRef<HTMLDivElement | null>(null);
   const heroSpotlightTextRef = useRef<HTMLSpanElement | null>(null);
   const emailLinkRef = useRef<HTMLAnchorElement | null>(null);
 
+  const pointerInsideRef = useRef<boolean>(false);
+  const beamXRef = useRef<number>(0.285);
   const spotTargetRef = useRef<NightSpotlightState>({ ...RESTING_SPOTLIGHT });
   const spotCurrentRef = useRef<NightSpotlightState>({ ...RESTING_SPOTLIGHT });
   const blackoutRef = useRef<number>(0);
+  const coneBlackoutRef = useRef<number>(0);
   const isAfterHoursRef = useRef<boolean>(true);
   isAfterHoursRef.current = isAfterHours;
 
@@ -95,10 +100,24 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
     let lastTime = performance.now();
     let lastDispatch = 0;
     let lastDispatchedBlackout = -1;
+    let lastDispatchedBeamX = -1;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000));
       lastTime = now;
+
+      const veilEl = veilRef.current;
+      const vw = veilEl?.clientWidth || document.documentElement.clientWidth || window.innerWidth || 1440;
+      const vh = veilEl?.clientHeight || window.innerHeight || 900;
+
+      // 0. Measure actual pedestal center so spotlight stays dead-center under zoom, resize, or single-column stacking
+      const anchorEl = pedestalRef.current ?? binRef.current;
+      const anchorRect = anchorEl ? anchorEl.getBoundingClientRect() : null;
+      const beamAnchor = computeFooterBeamAnchor(anchorRect, vw, vh);
+      beamXRef.current = beamAnchor.beamX01;
+      if (!pointerInsideRef.current) {
+        spotTargetRef.current = beamAnchor.restingSpot;
+      }
 
       // 1. Smooth cursor spotlight tracking
       const prevSpot = spotCurrentRef.current;
@@ -114,15 +133,17 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
       const footerEl = footerRef.current;
       const odysseyEl = document.getElementById('zone-odyssey');
       let targetBlackout = 0;
+      let targetFooterConeBlackout = 0;
       if (footerEl) {
         const rect = footerEl.getBoundingClientRect();
-        const vh = window.innerHeight || 900;
         const footerBlackout = computeFooterBlackoutProgress(rect.top, vh, isAfterHoursRef.current);
         const odysseyDark =
           isAfterHoursRef.current && odysseyEl
             ? Math.max(0, Math.min(1, parseFloat(odysseyEl.dataset.odysseyDark ?? '0') || 0))
             : 0;
         targetBlackout = Math.max(footerBlackout, odysseyDark);
+        // Only raise the Footer's left-side pyramid spotlight cone once #zone-footer itself rises into view
+        targetFooterConeBlackout = footerBlackout;
       }
 
       const prevBlackout = blackoutRef.current;
@@ -134,15 +155,26 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
       }
       blackoutRef.current = nextBlackout;
 
-      const coneOpacity = computeSpotlightConeOpacity(nextBlackout);
+      const prevConeBlackout = coneBlackoutRef.current;
+      let nextConeBlackout =
+        prevConeBlackout +
+        (targetFooterConeBlackout - prevConeBlackout) * (1 - Math.exp(-10.5 * dt));
+      if (Math.abs(nextConeBlackout - targetFooterConeBlackout) < 0.002) {
+        nextConeBlackout = targetFooterConeBlackout;
+      }
+      coneBlackoutRef.current = nextConeBlackout;
+
+      const coneOpacity = computeSpotlightConeOpacity(nextConeBlackout);
 
       // 3. Apply smooth blackout veil + volumetric stage spotlights to the fixed viewport backdrop
-      const veilEl = veilRef.current;
       if (veilEl) {
         veilEl.style.opacity = nextBlackout.toFixed(4);
         veilEl.style.visibility = nextBlackout > 0.002 ? 'visible' : 'hidden';
         veilEl.style.setProperty('--spot-x', `${(nextSpot.x01 * 100).toFixed(2)}%`);
         veilEl.style.setProperty('--spot-y', `${(nextSpot.y01 * 100).toFixed(2)}%`);
+        veilEl.style.setProperty('--beam-x', `${(beamAnchor.beamX01 * 100).toFixed(2)}%`);
+        veilEl.style.setProperty('--beam-floor-y', `${(beamAnchor.floorY01 * 100).toFixed(2)}%`);
+        veilEl.style.setProperty('--editorial-x', `${(beamAnchor.editorialX01 * 100).toFixed(2)}%`);
       }
 
       const zone4Exit = computeZone4ExitTransition(nextBlackout);
@@ -161,8 +193,6 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
 
       // Live element-local spotlight specular coordinates for SWEET. metallic text & email hairline
       if (nextBlackout > 0.05) {
-        const vw = window.innerWidth || 1440;
-        const vh = window.innerHeight || 900;
         const spotClientX = nextSpot.x01 * vw;
         const spotClientY = nextSpot.y01 * vh;
 
@@ -204,16 +234,22 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
         Math.abs(nextSpot.x01 - prevSpot.x01) > 0.0005 ||
         Math.abs(nextSpot.y01 - prevSpot.y01) > 0.0005;
       const blackoutChanged = Math.abs(nextBlackout - lastDispatchedBlackout) > 0.008;
+      const beamChanged = Math.abs(beamAnchor.beamX01 - lastDispatchedBeamX) > 0.004;
 
-      if ((now - lastDispatch > 28 && (spotChanged || blackoutChanged)) || lastDispatchedBlackout < 0) {
+      if (
+        (now - lastDispatch > 28 && (spotChanged || blackoutChanged || beamChanged)) ||
+        lastDispatchedBlackout < 0
+      ) {
         lastDispatch = now;
         lastDispatchedBlackout = nextBlackout;
+        lastDispatchedBeamX = beamAnchor.beamX01;
         window.dispatchEvent(
           new CustomEvent('myuname:night-spotlight', {
             detail: {
               enabled: isAfterHoursRef.current,
               x01: nextSpot.x01,
               y01: nextSpot.y01,
+              beamX01: beamAnchor.beamX01,
               blackout01: nextBlackout,
             },
           })
@@ -240,6 +276,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
+    pointerInsideRef.current = true;
     spotTargetRef.current = {
       x01: e.clientX / vw,
       y01: e.clientY / vh,
@@ -247,7 +284,11 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
   };
 
   const handlePointerLeave = () => {
-    spotTargetRef.current = { ...RESTING_SPOTLIGHT };
+    pointerInsideRef.current = false;
+    spotTargetRef.current = {
+      x01: beamXRef.current,
+      y01: RESTING_SPOTLIGHT.y01,
+    };
   };
 
   const upperChars = letters.length >= 7 ? letters : Array.from(userName.toUpperCase());
@@ -266,6 +307,9 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
             visibility: 'hidden',
             '--spot-x': `${RESTING_SPOTLIGHT.x01 * 100}%`,
             '--spot-y': `${RESTING_SPOTLIGHT.y01 * 100}%`,
+            '--beam-x': '28.5%',
+            '--beam-floor-y': '81%',
+            '--editorial-x': '74%',
             background:
               'radial-gradient(ellipse 125% 98% at 50% 48%, #100908 0%, #070505 62%, #020202 100%)',
           } as React.CSSProperties
@@ -279,8 +323,8 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
         >
           {/* Wide feathered atmospheric volumetric cone (blur applied on wrapper AFTER clip-path) */}
           <div
-            className="absolute -top-12 left-[28.5%] -translate-x-1/2 w-[64vw] min-w-[460px] max-w-[920px] h-[116vh]"
-            style={{ filter: 'blur(42px)' }}
+            className="absolute -top-12 -translate-x-1/2 w-[64vw] min-w-[460px] max-w-[920px] h-[116vh]"
+            style={{ left: 'var(--beam-x, 28.5%)', filter: 'blur(42px)' }}
           >
             <div
               className="w-full h-full"
@@ -294,8 +338,8 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
 
           {/* Tight soft inner core beam for warm museum theater depth */}
           <div
-            className="absolute -top-8 left-[28.5%] -translate-x-1/2 w-[36vw] min-w-[280px] max-w-[520px] h-[102vh]"
-            style={{ filter: 'blur(24px)' }}
+            className="absolute -top-8 -translate-x-1/2 w-[36vw] min-w-[280px] max-w-[520px] h-[102vh]"
+            style={{ left: 'var(--beam-x, 28.5%)', filter: 'blur(24px)' }}
           >
             <div
               className="w-full h-full"
@@ -312,14 +356,15 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
             className="absolute inset-0"
             style={{
               background:
-                'radial-gradient(ellipse 32% 20% at 28.5% 81%, rgba(255, 202, 158, 0.28) 0%, rgba(255, 168, 128, 0.09) 48%, transparent 78%), radial-gradient(ellipse 38% 50% at 74% 56%, rgba(255, 166, 152, 0.09) 0%, transparent 74%)',
+                'radial-gradient(ellipse 32% 20% at var(--beam-x, 28.5%) var(--beam-floor-y, 81%), rgba(255, 202, 158, 0.28) 0%, rgba(255, 168, 128, 0.09) 48%, transparent 78%), radial-gradient(ellipse 38% 50% at var(--editorial-x, 74%) 56%, rgba(255, 166, 152, 0.09) 0%, transparent 74%)',
             }}
           />
 
           {/* Subtle warm ceiling lamp aperture gleam */}
           <div
-            className="absolute top-0 left-[28.5%] -translate-x-1/2 w-56 h-[3px]"
+            className="absolute top-0 -translate-x-1/2 w-56 h-[3px]"
             style={{
+              left: 'var(--beam-x, 28.5%)',
               background:
                 'linear-gradient(90deg, transparent 0%, rgba(255, 238, 210, 0.92) 50%, transparent 100%)',
               boxShadow: '0 0 44px 14px rgba(255, 218, 174, 0.46)',
@@ -412,6 +457,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
                   {/* Top edge of #stack-pedestal-platform is the exact physics floor for 3D MYUNAME letters */}
                   <div
                     id="stack-pedestal-platform"
+                    ref={pedestalRef}
                     aria-hidden="true"
                     className="relative w-full h-10 flex flex-col items-center justify-start overflow-visible"
                   >

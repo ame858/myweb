@@ -148,7 +148,7 @@ export default function App() {
       <canvas
         id="silk-webgl-canvas"
         ref={silkCanvasRef}
-        className="fixed inset-0 w-screen h-screen pointer-events-none z-[28]"
+        className="fixed inset-0 w-full h-full pointer-events-none z-[28]"
         style={{ visibility: 'hidden' }}
         aria-hidden="true"
       />
