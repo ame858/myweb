@@ -23,13 +23,36 @@ import { FooterCollectorZone } from './components/FooterCollectorZone';
 import { WorkDetailModal } from './components/WorkDetailModal';
 import { ContactModal } from './components/ContactModal';
 
-import { ASTRONAUT_VIDEO_SRC } from './utils/astronautOdyssey';
+import { ASTRONAUT_VIDEO_SRC, getCachedKittenVideoSrc } from './utils/astronautOdyssey';
 
 const PREHEAT_STORAGE_KEY = 'myuname_vitrine_preheat_v1';
 
-const KINETIC_INTRO_WORK: WorkItem = {
+const KINETIC_REEL_WORK: WorkItem = {
   index: '00',
-  kicker: 'FEATURED ODYSSEY · 00',
+  kicker: 'ATTITUDE MANIFESTO · 00',
+  discipline: 'Kinetic Typography / Interactive Reel',
+  title: 'SWEET ATTITUDE REEL',
+  subtitleCn: '12 秒 MYUNAME 文字态度动态有声展映',
+  motion: 'a',
+  cursorLabel: 'PLAY',
+  headerBgClass: 'bg-[#F5E0D0]',
+  headerTextClass: 'text-[#4A342E]',
+  dotClass: 'bg-[#E46B78] border border-[#4A342E]/20',
+  status: 'live',
+  statusLabel: '12S KINETIC REEL',
+  kind: 'kinetic-reel',
+  bgHex: '#180E0C',
+  imageAlt: 'MYUNAME 12 秒交互式文字态度动态展映播放器',
+  year: '2026',
+  role: 'Kinetic Direction · Canvas Motion · Web Audio Synth',
+  stack: ['12s 6-Act Timeline', 'Live Canvas2D', 'Scrubbable Playback', 'Web Audio Score'],
+  summary:
+    '围绕「Sweet Outside, Sharp Inside」打造的 12 秒六幕文字态度短片：支持进度条自由拖动、分幕跳转与实时合成原声伴奏，完整呈现 MYUNAME 的视觉节奏与工艺宣言。',
+};
+
+const PUDDING_KITTEN_WORK: WorkItem = {
+  index: '00',
+  kicker: 'FEATURED ODYSSEY · 05',
   discipline: 'Lusion 3D Multiverse / Film',
   title: 'PUDDING KITTEN ODYSSEY',
   subtitleCn: '15 秒焦糖布丁小猫一镜到底甜点多世界穿越',
@@ -193,9 +216,9 @@ export default function App() {
 
         <ShatteredHeroZone userName={USER_NAME} />
 
-        <IntroAndSilkStage onOpenSilkModal={(rect) => handleOpenWork(KINETIC_INTRO_WORK, rect)} />
+        <IntroAndSilkStage onOpenSilkModal={(rect) => handleOpenWork(KINETIC_REEL_WORK, rect)} />
 
-        <SilkReelStage onOpenSilkModal={(rect) => handleOpenWork(KINETIC_INTRO_WORK, rect)} />
+        <SilkReelStage onOpenSilkModal={(rect) => handleOpenWork(KINETIC_REEL_WORK, rect)} />
 
         <KineticGalleryZone
           onSelectWork={handleOpenWork}
@@ -204,7 +227,12 @@ export default function App() {
         />
 
         <AstronautTabletPortalZone
-          onOpenOdysseyModal={(rect) => handleOpenWork(KINETIC_INTRO_WORK, rect)}
+          onOpenOdysseyModal={(rect) =>
+            handleOpenWork(
+              { ...PUDDING_KITTEN_WORK, videoSrc: getCachedKittenVideoSrc() },
+              rect
+            )
+          }
         />
 
         <FooterCollectorZone
