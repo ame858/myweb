@@ -35,12 +35,14 @@ export function useLusionEngine({
 }: UseLusionEngineOptions) {
   const lenisRef = useRef<Lenis | null>(null);
   const zoneCbRef = useRef(onActiveZoneChange);
+  const manualNavBypassUntilRef = useRef<number>(0);
 
   useEffect(() => {
     zoneCbRef.current = onActiveZoneChange;
   }, [onActiveZoneChange]);
 
   const scrollTo = (targetId: string) => {
+    manualNavBypassUntilRef.current = performance.now() + 1800;
     const lenis = lenisRef.current;
     if (targetId === 'top') {
       if (lenis) {
@@ -117,12 +119,16 @@ export function useLusionEngine({
 
     gsap.registerPlugin(ScrollTrigger);
 
-    // 2. Lenis Smooth Inertia + Scroll Progress
+    // 2. Lenis Smooth Inertia + Lusion Hydraulic Touch Damping (prevents mobile fast-fling overshooting Zone 3 & Zone 5)
     let lenisProgress = 0;
     const lenis = new Lenis({
-      duration: 1.05,
+      duration: 1.08,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      syncTouch: true,
+      syncTouchLerp: 0.085,
+      touchInertiaExponent: 1.55,
+      touchMultiplier: 0.9,
     });
     lenisRef.current = lenis;
     lenis.on('scroll', (e: { progress?: number }) => {
@@ -151,6 +157,19 @@ export function useLusionEngine({
     };
     window.addEventListener('myuname:scroll-lock', handleScrollLock);
 
+    // Hydraulic scroll-ceiling clamp for Zone 5 finale gate (stops Lenis inertia from overshooting before kitten finishes waving)
+    const handleClampScroll = (e: Event) => {
+      if (performance.now() < manualNavBypassUntilRef.current) return;
+      const maxY = (e as CustomEvent<{ maxY?: number }>).detail?.maxY;
+      if (typeof maxY !== 'number' || !Number.isFinite(maxY)) return;
+      const curY = lenis.scroll ?? window.scrollY ?? 0;
+      const tgtY = (lenis as unknown as { targetScroll?: number }).targetScroll ?? curY;
+      if (curY > maxY + 1 || tgtY > maxY + 1) {
+        lenis.scrollTo(maxY, { immediate: true, force: true });
+      }
+    };
+    window.addEventListener('myuname:clamp-scroll', handleClampScroll);
+
     const tickLenis = (time: number) => {
       lenis.raf(time * 1000);
     };
@@ -159,6 +178,7 @@ export function useLusionEngine({
 
     cleanupFns.push(() => {
       window.removeEventListener('myuname:scroll-lock', handleScrollLock);
+      window.removeEventListener('myuname:clamp-scroll', handleClampScroll);
       gsap.ticker.remove(tickLenis);
       lenis.destroy();
       lenisRef.current = null;
@@ -568,114 +588,8 @@ export function useLusionEngine({
         },
       });
 
-      // Zone 03 (Slow Scroll): Damped Alternating Staggered Fill-In Reveal
-      const altX = window.innerWidth < 768 ? 16 : 48;
-      document.querySelectorAll('.lusion-card[data-lusion-motion="a"]').forEach((card) => {
-        gsap.fromTo(
-          card,
-          { x: -altX, y: 24, rotateY: 8, rotateZ: -1, scale: 0.94 },
-          {
-            x: 0,
-            y: 0,
-            rotateY: 0,
-            rotateZ: 0,
-            scale: 1,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: card,
-              start: 'top 94%',
-              end: 'center 60%',
-              scrub: 1.45,
-            },
-          }
-        );
-        const img = card.querySelector('.lusion-inner-img');
-        if (img) {
-          gsap.fromTo(
-            img,
-            { scale: 1.16, x: -12 },
-            {
-              scale: 1,
-              x: 0,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: card,
-                start: 'top 95%',
-                end: 'bottom top',
-                scrub: 1.45,
-              },
-            }
-          );
-        }
-      });
-
-      document.querySelectorAll('.lusion-card[data-lusion-motion="b"]').forEach((card) => {
-        gsap.fromTo(
-          card,
-          { x: altX, y: 44, rotateY: -8, rotateZ: 1, scale: 0.92 },
-          {
-            x: 0,
-            y: 0,
-            rotateY: 0,
-            rotateZ: 0,
-            scale: 1,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: card,
-              start: 'top 94%',
-              end: 'center 60%',
-              scrub: 1.45,
-            },
-          }
-        );
-        const img = card.querySelector('.lusion-inner-img');
-        if (img) {
-          gsap.fromTo(
-            img,
-            { scale: 1.22, y: 18 },
-            {
-              scale: 1,
-              y: 0,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: card,
-                start: 'top 95%',
-                end: 'bottom top',
-                scrub: 1,
-              },
-            }
-          );
-        }
-      });
-
-      // Zone 04 Diagonal Headline Scrub Reveal
-      const galleryDiagTitle = document.getElementById('gallery-diag-title');
-      if (galleryDiagTitle) {
-        gsap.fromTo(
-          galleryDiagTitle,
-          {
-            x: -44,
-            y: 26,
-            skewX: 11,
-            opacity: 0.1,
-            clipPath: 'polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)',
-          },
-          {
-            x: 0,
-            y: 0,
-            skewX: 0,
-            opacity: 1,
-            clipPath: 'polygon(0% 0%, 110% 0%, 100% 100%, 0% 100%)',
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: galleryDiagTitle,
-              start: 'top 92%',
-              end: 'top 56%',
-              scrub: 0.75,
-            },
-          }
-        );
-      }
+      // Zone 04 typography & editorial gallery choreography is now driven directly via live 60fps rAF in KineticGalleryZone.tsx
+      // so mobile touch & Lenis syncTouch never suffer stale ScrollTrigger offset drift.
 
       // Zone Navigation Highlight across all upper acts
       ['zone-hero', 'zone-intro', 'zone-reel', 'zone-tape', 'zone-odyssey'].forEach((zid) => {
@@ -745,9 +659,15 @@ export function useLusionEngine({
           4000
         );
 
+        let lastSilkW = 0;
+        let lastSilkH = 0;
         const updateSilkCamera = () => {
           const vw = silkCanvas.clientWidth || document.documentElement.clientWidth || window.innerWidth || 1440;
           const vh = silkCanvas.clientHeight || window.innerHeight || 900;
+          if (vw === lastSilkW && vh === lastSilkH) return;
+          lastSilkW = vw;
+          lastSilkH = vh;
+          sRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           sRenderer.setSize(vw, vh, false);
           sCamera.aspect = vw / vh;
           const fovRad = (SILK_FOV * Math.PI) / 180;
@@ -756,6 +676,7 @@ export function useLusionEngine({
         };
         updateSilkCamera();
         window.addEventListener('resize', updateSilkCamera);
+        window.visualViewport?.addEventListener('resize', updateSilkCamera);
 
         const canvasTex = new THREE.CanvasTexture(silkSourceCanvas);
         canvasTex.minFilter = THREE.LinearFilter;
@@ -974,6 +895,7 @@ export function useLusionEngine({
         let lastUploadedTargetRev = '';
         silkHandle = {
           render: (silk, startRect, targetRect) => {
+            updateSilkCamera();
             const vw = silkCanvas.clientWidth || document.documentElement.clientWidth || window.innerWidth || 1440;
             const vh = silkCanvas.clientHeight || window.innerHeight || 900;
             const midP = 0.5 * (silk.headP + silk.tailP);
@@ -1048,6 +970,7 @@ export function useLusionEngine({
           },
           dispose: () => {
             window.removeEventListener('resize', updateSilkCamera);
+            window.visualViewport?.removeEventListener('resize', updateSilkCamera);
             silkGeo.dispose();
             silkMat.dispose();
             canvasTex.dispose();
@@ -1138,18 +1061,14 @@ export function useLusionEngine({
       if (!silkSlot || !silkMedia || !reelTargetFrame || !reelStickyStage) return;
 
       const stageRect = reelStickyStage.getBoundingClientRect();
+      const frameRect = reelTargetFrame.getBoundingClientRect();
       const vw = silkCanvas?.clientWidth || document.documentElement.clientWidth || window.innerWidth || 1440;
-      const vh = silkCanvas?.clientHeight || window.innerHeight || 900;
-      const targetW = reelTargetFrame.offsetWidth || Math.min(vw * 0.94, 1520);
-      const targetH = reelTargetFrame.offsetHeight || targetW * (9 / 16);
-      // Lock target center to viewport center while approaching (stageRect.top >= 0) so silk peels UP-RIGHT into Zone 3
-      const lockedTop =
-        stageRect.top >= 0
-          ? (vh - targetH) * 0.5
-          : stageRect.top + (stageRect.height - targetH) * 0.5;
+      const targetW = frameRect.width || reelTargetFrame.offsetWidth || Math.min(vw * 0.94, 1520);
+      const targetH = frameRect.height || reelTargetFrame.offsetHeight || targetW * (9 / 16);
+      // Use exact live #reel-target-frame CSS offset inside #reel-sticky-stage so WebGL -> DOM handoff has 0.0px shift on mobile & desktop
       const targetRect = {
-        left: stageRect.left + (stageRect.width - targetW) * 0.5,
-        top: lockedTop,
+        left: frameRect.left,
+        top: stageRect.top >= 0 ? frameRect.top - stageRect.top : frameRect.top,
         width: targetW,
         height: targetH,
       };
@@ -1162,8 +1081,8 @@ export function useLusionEngine({
       const takingOver = maxP > 0.004;
 
       if (silkHandle) {
-        // Require sticky stage to have actually pinned (stageRect.top <= 1) before handing off to DOM so there is 0px vertical snap
-        const settled = minP >= 0.988 && stageRect.top <= 1;
+        // Wait for full tail snap (minP >= 0.999 -> localP = 1.0000 across every vertex) and sticky pin (stageRect.top <= 0.5) so handoff is pixel-locked
+        const settled = minP >= 0.999 && stageRect.top <= 0.5;
         const syncNowSec = getSharedReelTimeSec();
 
         const liveW = reelLiveCanvas?.width || 1280;

@@ -6,6 +6,7 @@ import {
   ASTRONAUT_VIDEO_SRC,
   computeLusionCinemaTilt,
   getAstronautActAtTime,
+  preloadKittenVideoBlob,
 } from '../utils/astronautOdyssey';
 import {
   FINALE_WAVE_CONFIG,
@@ -76,10 +77,12 @@ const ODYSSEY_MOTES: readonly OdysseyMoteSpec[] = [
 const isMobileViewport = (): boolean =>
   typeof window !== 'undefined' && window.innerWidth < 768;
 
-const isWebKitSafari = (): boolean => {
+const isWebKitOrTouch = (): boolean => {
   if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent;
-  return /Safari/i.test(ua) && !/Chrome|Chromium|Edg|OPR/i.test(ua);
+  const safari = /Safari/i.test(ua) && !/Chrome|Chromium|Edg|OPR/i.test(ua);
+  const mobile = /Mobi|Android|iPhone|iPad|iPod|MicroMessenger/i.test(ua);
+  return safari || mobile;
 };
 
 function configureInlineMutedVideo(video: HTMLVideoElement | null): void {
@@ -92,310 +95,9 @@ function configureInlineMutedVideo(video: HTMLVideoElement | null): void {
   video.setAttribute('webkit-playsinline', 'true');
 }
 
-/**
- * Mobile (< 768px) Proposal A: Refined single-screen editorial card flow.
- * Eliminates 340vh sticky hijack & sudden fullscreen takeover during fast thumb swipes,
- * loads ONLY the single +faststart 1080p stream on demand, unlocks iOS/WeChat autoplay cleanly,
- * and lets users tap anytime to launch the full-bleed theater modal with audio.
- */
-const MobileOdysseyCardSection: React.FC<{
-  onOpenOdysseyModal?: (originRect?: DOMRect) => void;
-}> = ({ onOpenOdysseyModal }) => {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [shouldLoad, setShouldLoad] = useState<boolean>(false);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [isEnded, setIsEnded] = useState<boolean>(false);
-  const [actLabel, setActLabel] = useState<string>('CREAM RING LEAP');
-  const inViewRef = useRef<boolean>(false);
-
-  const tryPlaySafe = useCallback(() => {
-    const video = videoRef.current;
-    if (!video || !inViewRef.current) return;
-    configureInlineMutedVideo(video);
-    try {
-      video.playbackRate = 0.78;
-    } catch {
-      // Ignore unsupported rate clamps
-    }
-    if (video.ended || video.currentTime >= FINALE_WAVE_CONFIG.loopEndSec) {
-      return;
-    }
-    const p = video.play();
-    if (p && typeof p.then === 'function') {
-      p.then(() => setIsPlaying(true)).catch(() => {});
-    }
-  }, []);
-
-  // Lazy load when within 1.5 viewports, play smoothly when visible, pause when scrolled away
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setShouldLoad(true);
-      inViewRef.current = true;
-      return;
-    }
-
-    const loadIo = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setShouldLoad(true);
-          loadIo.disconnect();
-        }
-      },
-      { rootMargin: '900px 0px' }
-    );
-    loadIo.observe(el);
-
-    const playIo = new IntersectionObserver(
-      (entries) => {
-        const visible = Boolean(entries[0]?.isIntersecting);
-        inViewRef.current = visible;
-        const video = videoRef.current;
-        if (visible) {
-          setShouldLoad(true);
-          tryPlaySafe();
-        } else if (video && !video.paused) {
-          video.pause();
-          setIsPlaying(false);
-        }
-      },
-      { threshold: 0.25 }
-    );
-    playIo.observe(el);
-
-    return () => {
-      loadIo.disconnect();
-      playIo.disconnect();
-    };
-  }, [tryPlaySafe]);
-
-  // Unlock iOS Safari / WeChat autoplay on the user's first touch anywhere on the page
-  useEffect(() => {
-    const unlock = () => {
-      if (inViewRef.current) {
-        tryPlaySafe();
-      }
-    };
-    window.addEventListener('touchstart', unlock, { passive: true });
-    window.addEventListener('pointerdown', unlock, { passive: true });
-    return () => {
-      window.removeEventListener('touchstart', unlock);
-      window.removeEventListener('pointerdown', unlock);
-    };
-  }, [tryPlaySafe]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !shouldLoad) return;
-    configureInlineMutedVideo(video);
-
-    const handleTimeUpdate = () => {
-      const dur =
-        Number.isFinite(video.duration) && video.duration > 0.5
-          ? video.duration
-          : ASTRONAUT_DURATION_SEC;
-      const t = video.currentTime;
-      setActLabel(getAstronautActAtTime(t, dur).act.label);
-      if (sectionRef.current) {
-        sectionRef.current.dataset.videoTime = t.toFixed(2);
-      }
-
-      if (t >= Math.min(FINALE_WAVE_CONFIG.loopEndSec, dur - 0.06)) {
-        if (!video.paused) video.pause();
-        setIsEnded(true);
-        setIsPlaying(false);
-      }
-    };
-
-    const handleCanPlay = () => {
-      if (inViewRef.current && !isEnded) {
-        tryPlaySafe();
-      }
-    };
-
-    const handlePlaying = () => setIsPlaying(true);
-
-    video.addEventListener('timeupdate', handleTimeUpdate);
-    video.addEventListener('canplay', handleCanPlay);
-    video.addEventListener('playing', handlePlaying);
-
-    if (video.readyState >= 2 && inViewRef.current && !isEnded) {
-      tryPlaySafe();
-    }
-
-    return () => {
-      video.removeEventListener('timeupdate', handleTimeUpdate);
-      video.removeEventListener('canplay', handleCanPlay);
-      video.removeEventListener('playing', handlePlaying);
-    };
-  }, [shouldLoad, isEnded, tryPlaySafe]);
-
-  const handleReplay = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    const video = videoRef.current;
-    if (!video) return;
-    setIsEnded(false);
-    try {
-      video.currentTime = 0;
-    } catch {
-      // Ignore
-    }
-    inViewRef.current = true;
-    tryPlaySafe();
-  };
-
-  const handleOpenFullscreen = () => {
-    onOpenOdysseyModal?.(cardRef.current?.getBoundingClientRect());
-  };
-
-  return (
-    <section
-      id="zone-odyssey"
-      ref={sectionRef}
-      data-portal-mode="mobile-poster"
-      data-portal-progress="0.000"
-      data-odyssey-dark="0.000"
-      data-video-time="0.00"
-      aria-label="布丁小猫 15 秒一镜到底无框竖版电影海报"
-      className="relative z-[18] w-full py-12 sm:py-16 px-[4.5vw]"
-    >
-      {/* Proposal 5A: Pure Frameless 4:5 Editorial Cinema Poster (zero white box, zero pill buttons, zero progress bar) */}
-      <div
-        ref={cardRef}
-        role="button"
-        tabIndex={0}
-        data-testid="odyssey-tablet-frame"
-        aria-label="轻点全屏有声观看焦糖布丁小猫 15 秒一镜到底短片"
-        onClick={handleOpenFullscreen}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            handleOpenFullscreen();
-          }
-        }}
-        className="group relative w-full max-w-[520px] mx-auto aspect-[4/5] rounded-[22px] overflow-hidden bg-[#180E0B] shadow-[0_34px_76px_-22px_rgba(20,10,8,0.48)] ring-1 ring-white/15 cursor-pointer active:scale-[0.992] transition-transform duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78]"
-      >
-        <img
-          src={ASTRONAUT_POSTER_SRC}
-          alt="焦糖布丁小猫甜点多世界穿越封面"
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-            isPlaying || isEnded ? 'opacity-0' : 'opacity-100'
-          }`}
-        />
-        <video
-          ref={videoRef}
-          data-testid="odyssey-cinema-video"
-          src={shouldLoad ? ASTRONAUT_VIDEO_SRC : undefined}
-          poster={ASTRONAUT_POSTER_SRC}
-          autoPlay
-          muted
-          playsInline
-          preload={shouldLoad ? 'auto' : 'metadata'}
-          className="w-full h-full object-cover block"
-        />
-
-        {/* Delicate floating gold-leaf motes for cinema atmosphere */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden opacity-65"
-        >
-          {ODYSSEY_MOTES.slice(0, 8).map((mote, idx) => (
-            <span
-              key={`mobile-mote-${idx}`}
-              className="odyssey-mote"
-              style={
-                {
-                  left: `${mote.leftPct}%`,
-                  top: `${mote.topPct}%`,
-                  width: `${mote.sizePx}px`,
-                  height: `${mote.sizePx}px`,
-                  '--mote-dx': `${mote.dxPx}px`,
-                  '--mote-dur': `${mote.durSec}s`,
-                  '--mote-delay': `${mote.delaySec}s`,
-                  '--mote-peak': `${mote.peakOpacity}`,
-                  background: mote.warmGold
-                    ? 'radial-gradient(circle, rgba(255, 244, 214, 0.94) 0%, rgba(246, 202, 134, 0.5) 55%, transparent 100%)'
-                    : 'radial-gradient(circle, rgba(255, 250, 245, 0.9) 0%, rgba(255, 206, 198, 0.45) 55%, transparent 100%)',
-                } as React.CSSProperties
-              }
-            />
-          ))}
-        </div>
-
-        {/* Soft top & bottom cinema gradient scrims for crisp editorial typography contrast */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-28"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(16, 9, 8, 0.56) 0%, rgba(16, 9, 8, 0) 100%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%]"
-          style={{
-            background:
-              'linear-gradient(0deg, rgba(16, 9, 8, 0.88) 0%, rgba(16, 9, 8, 0.44) 52%, rgba(16, 9, 8, 0) 100%)',
-          }}
-        />
-
-        {/* Whisper-quiet top magazine metadata */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-5 pt-5 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] uppercase text-[#FFF6EC]/80">
-          <span>05 · SWEET ODYSSEY</span>
-          <span>15S ONE-TAKE</span>
-        </div>
-
-        {/* Pure frameless bottom editorial title & typographic micro-cue */}
-        <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-6 flex flex-col gap-2.5 text-left">
-          <h2 className="pointer-events-none font-headline uppercase leading-[0.92] tracking-[-0.03em] text-[clamp(2.15rem,9.8vw,2.95rem)] text-[#FFF8F3]">
-            DIVE INTO{' '}
-            <span className="italic font-semibold text-[#FFB7B2]">SWEET.</span>
-          </h2>
-
-          <div className="flex items-center justify-between gap-3 pt-1 border-t border-[#FFF6EC]/18 font-mono text-[10px] tracking-[0.18em] uppercase text-[#F2DDD4]/82">
-            <span className="truncate">
-              {isEnded ? 'TAP FOR SOUND ↗' : `${actLabel} · TAP FOR SOUND ↗`}
-            </span>
-            {isEnded && (
-              <button
-                type="button"
-                onClick={handleReplay}
-                className="shrink-0 text-[#FFE2BE] underline underline-offset-4 decoration-[#FFE2BE]/45 cursor-pointer py-0.5"
-              >
-                REPLAY ↺
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-};
-
 export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps> = ({
   onOpenOdysseyModal,
 }) => {
-  const [isMobile, setIsMobile] = useState<boolean>(isMobileViewport);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
-    const sync = () => setIsMobile(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
-  if (isMobile) {
-    return <MobileOdysseyCardSection onOpenOdysseyModal={onOpenOdysseyModal} />;
-  }
-
-  return <DesktopOdysseyPortalSection />;
-};
-
-const DesktopOdysseyPortalSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const screenSlotRef = useRef<HTMLDivElement | null>(null);
@@ -407,6 +109,8 @@ const DesktopOdysseyPortalSection: React.FC = () => {
   const videoParallaxRef = useRef<HTMLDivElement | null>(null);
   const motesLayerRef = useRef<HTMLDivElement | null>(null);
   const scrollCueRef = useRef<HTMLDivElement | null>(null);
+  const gateBarWrapRef = useRef<HTMLDivElement | null>(null);
+  const gateBarFillRef = useRef<HTMLDivElement | null>(null);
   const editorialRef = useRef<HTMLDivElement | null>(null);
   const glyphRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const ribbonWrapRef = useRef<HTMLDivElement | null>(null);
@@ -414,18 +118,28 @@ const DesktopOdysseyPortalSection: React.FC = () => {
   const ribbonHighlightPathRef = useRef<SVGPathElement | null>(null);
   const exitVignetteRef = useRef<HTMLDivElement | null>(null);
 
+  const [isMobile, setIsMobile] = useState<boolean>(isMobileViewport);
   const [isVideoReady, setIsVideoReady] = useState<boolean>(false);
-  const [shouldLoadMedia, setShouldLoadMedia] = useState<boolean>(false);
+  const [cinemaBlobSrc, setCinemaBlobSrc] = useState<string | null>(null);
   const [shouldLoadScrub, setShouldLoadScrub] = useState<boolean>(false);
   const [isReducedMotion, setIsReducedMotion] = useState<boolean>(false);
 
+  const isMobileRef = useRef<boolean>(isMobile);
+  isMobileRef.current = isMobile;
+
   const restRectRef = useRef<TabletRestRect>(DEFAULT_REST_RECT);
   const durationRef = useRef<number>(ASTRONAUT_DURATION_SEC);
-  const maxSafeRateRef = useRef<number>(isWebKitSafari() ? 2.0 : SLOW_CINEMA_CONFIG.maxForwardRate);
+  const maxSafeRateRef = useRef<number>(
+    isWebKitOrTouch() ? 1.85 : SLOW_CINEMA_CONFIG.maxForwardRate
+  );
 
-  // Coalesced seek refs for the all-I-frame rewind track
+  // Coalesced seek refs for rewind
   const lastAppliedSeekRef = useRef<number>(-1);
   const pendingSeekRef = useRef<number | null>(null);
+
+  // Play-call guard: NEVER hammer video.play() 60 times/sec while buffering over slow networks!
+  const playPendingRef = useRef<boolean>(false);
+  const lastPlayAttemptMsRef = useRef<number>(0);
 
   // Slow-play + scroll-down boost + scroll-up rewind + soft finale gate state
   const prevProgressRef = useRef<number>(-1);
@@ -438,8 +152,13 @@ const DesktopOdysseyPortalSection: React.FC = () => {
   const finaleHeldRef = useRef<boolean>(false);
   const finaleHoldMixRef = useRef<number>(0);
   const liveProgressRef = useRef<number>(0);
+  const rawProgressRef = useRef<number>(0);
   const portalActiveRef = useRef<boolean>(false);
+  const enteredFromBelowRef = useRef<boolean>(false);
+  const touchStartYRef = useRef<number | null>(null);
   const lastRateAppliedMsRef = useRef<number>(0);
+  const lastProgressedTimeRef = useRef<number>(-1);
+  const lastProgressedMsRef = useRef<number>(0);
 
   // Subtle spatial mouse parallax inside full-screen immersion
   const pointerTargetRef = useRef<{ x01: number; y01: number; inside: boolean }>({
@@ -454,6 +173,18 @@ const DesktopOdysseyPortalSection: React.FC = () => {
   });
 
   useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => {
+      setIsMobile(mq.matches);
+      maxSafeRateRef.current =
+        mq.matches || isWebKitOrTouch() ? 1.85 : SLOW_CINEMA_CONFIG.maxForwardRate;
+    };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setIsReducedMotion(mq.matches);
     sync();
@@ -461,27 +192,34 @@ const DesktopOdysseyPortalSection: React.FC = () => {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Lazy-load the primary 1080p stream when user approaches Zone 5 so initial page load stays light
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
-      setShouldLoadMedia(true);
+  // Safe, debounced play helper — prevents AbortError/decoder thrashing on slow mobile networks
+  const requestCinemaPlay = useCallback((video: HTMLVideoElement, forceNow: boolean = false) => {
+    if (!video || !video.paused || video.ended || finaleHeldRef.current || isRewindingRef.current) {
       return;
     }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setShouldLoadMedia(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: '1400px 0px' }
-    );
-    io.observe(el);
-    return () => io.disconnect();
+    const now = performance.now();
+    if (!forceNow && (playPendingRef.current || now - lastPlayAttemptMsRef.current < 650)) {
+      return;
+    }
+    playPendingRef.current = true;
+    lastPlayAttemptMsRef.current = now;
+    try {
+      const p = video.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          playPendingRef.current = false;
+        }).catch(() => {
+          playPendingRef.current = false;
+        });
+      } else {
+        playPendingRef.current = false;
+      }
+    } catch {
+      playPendingRef.current = false;
+    }
   }, []);
 
-  // Measure resting screen slot inside the sticky stage (independent of clipped fullscreen portal layer)
+  // Measure resting screen slot inside the sticky stage (4:5 poster on mobile, 16:9 left slot on desktop)
   const measureRestRect = useCallback(() => {
     const slotEl = screenSlotRef.current;
     const stageEl = stageRef.current;
@@ -514,9 +252,9 @@ const DesktopOdysseyPortalSection: React.FC = () => {
       window.removeEventListener('resize', onResize);
       ro?.disconnect();
     };
-  }, [measureRestRect]);
+  }, [measureRestRect, isMobile]);
 
-  // Coalesced zero-stutter seek handler for the 179-keyframe all-I-frame rewind track
+  // Coalesced zero-stutter seek handler for rewind
   const requestRewindSeek = useCallback((video: HTMLVideoElement, targetSec: number) => {
     const dur =
       Number.isFinite(video.duration) && video.duration > 0.5
@@ -547,9 +285,81 @@ const DesktopOdysseyPortalSection: React.FC = () => {
     }
   }, []);
 
+  // Background in-memory Blob preloader: starts fetching the 1080p kitten film once user approaches Zone 4/5
+  // so Zone 5 plays 100% from local RAM (zero Range requests, zero HTTP/1.1 6-socket starvation, zero stalls!)
   useEffect(() => {
-    const scrubVideo = scrubVideoRef.current;
+    const secEl = sectionRef.current;
+    if (!secEl) return;
+
+    let cancelled = false;
+    let started = false;
+    let fallbackTimer: number | null = null;
+
+    const beginPreload = () => {
+      if (started) return;
+      started = true;
+      preloadKittenVideoBlob().then((blobUrl) => {
+        if (cancelled) return;
+        if (fallbackTimer !== null) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        setCinemaBlobSrc(blobUrl ?? ASTRONAUT_VIDEO_SRC);
+      });
+    };
+
+    if (typeof IntersectionObserver === 'undefined') {
+      beginPreload();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    // Start background RAM fetch ~1800px ahead (mid Zone 4) while offscreen Zone 4 videos release their sockets
+    const preloadIo = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          beginPreload();
+          preloadIo.disconnect();
+        }
+      },
+      { rootMargin: '1800px 0px', threshold: 0 }
+    );
+    preloadIo.observe(secEl);
+
+    // Safety fallback: if user jumps directly into Zone 5 before Blob finishes, fall back to streaming after 5s
+    const nearIo = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          beginPreload();
+          if (fallbackTimer === null) {
+            fallbackTimer = window.setTimeout(() => {
+              if (!cancelled) {
+                setCinemaBlobSrc((prev) => prev ?? ASTRONAUT_VIDEO_SRC);
+              }
+            }, 5000);
+          }
+          nearIo.disconnect();
+        }
+      },
+      { rootMargin: '300px 0px', threshold: 0 }
+    );
+    nearIo.observe(secEl);
+
+    return () => {
+      cancelled = true;
+      preloadIo.disconnect();
+      nearIo.disconnect();
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+      }
+    };
+  }, []);
+
+  // Configure video DOM attributes ONCE on mount/src change (never inside 60fps rAF!) + attach readiness & stall recovery listeners
+  useEffect(() => {
     const cinemaVideo = cinemaVideoRef.current;
+    const scrubVideo = scrubVideoRef.current;
     configureInlineMutedVideo(cinemaVideo);
     configureInlineMutedVideo(scrubVideo);
 
@@ -558,10 +368,18 @@ const DesktopOdysseyPortalSection: React.FC = () => {
         durationRef.current = cinemaVideo.duration;
       }
       setIsVideoReady(true);
+      if (cinemaVideo && portalActiveRef.current) {
+        requestCinemaPlay(cinemaVideo, true);
+      }
+    };
+
+    const handleCinemaStalled = () => {
+      if (cinemaVideo && portalActiveRef.current && !finaleHeldRef.current && !isRewindingRef.current) {
+        requestCinemaPlay(cinemaVideo, true);
+      }
     };
 
     const handleScrubReady = () => {
-      setIsVideoReady(true);
       if (scrubVideo && pendingSeekRef.current !== null) {
         requestRewindSeek(scrubVideo, pendingSeekRef.current);
       }
@@ -580,29 +398,45 @@ const DesktopOdysseyPortalSection: React.FC = () => {
     cinemaVideo?.addEventListener('loadedmetadata', handleCinemaReady);
     cinemaVideo?.addEventListener('loadeddata', handleCinemaReady);
     cinemaVideo?.addEventListener('canplay', handleCinemaReady);
+    cinemaVideo?.addEventListener('canplaythrough', handleCinemaReady);
+    cinemaVideo?.addEventListener('stalled', handleCinemaStalled);
+    cinemaVideo?.addEventListener('waiting', handleCinemaStalled);
     scrubVideo?.addEventListener('loadedmetadata', handleScrubReady);
-    scrubVideo?.addEventListener('loadeddata', handleScrubReady);
     scrubVideo?.addEventListener('seeked', handleScrubSeeked);
 
     if (cinemaVideo && cinemaVideo.readyState >= 1) {
       handleCinemaReady();
-    } else if (scrubVideo && scrubVideo.readyState >= 1) {
-      handleScrubReady();
     }
 
     return () => {
       cinemaVideo?.removeEventListener('loadedmetadata', handleCinemaReady);
       cinemaVideo?.removeEventListener('loadeddata', handleCinemaReady);
       cinemaVideo?.removeEventListener('canplay', handleCinemaReady);
+      cinemaVideo?.removeEventListener('canplaythrough', handleCinemaReady);
+      cinemaVideo?.removeEventListener('stalled', handleCinemaStalled);
+      cinemaVideo?.removeEventListener('waiting', handleCinemaStalled);
       scrubVideo?.removeEventListener('loadedmetadata', handleScrubReady);
-      scrubVideo?.removeEventListener('loadeddata', handleScrubReady);
       scrubVideo?.removeEventListener('seeked', handleScrubSeeked);
     };
-  }, [requestRewindSeek, shouldLoadMedia, shouldLoadScrub]);
+  }, [cinemaBlobSrc, requestCinemaPlay, requestRewindSeek, shouldLoadScrub]);
 
-  // Capture-phase wheel listener: channels downward wheel into cinema fast-forward when nearing Zone 5 exit before finale
+  // Capture-phase wheel + mobile touch finale gate (holds downward exit until kitten finishes waving at 14.15s)
+  // + global gesture unlock for iOS Safari / WeChat
   useEffect(() => {
     if (isReducedMotion) return;
+
+    const FINALE_GATE_RELEASE_SEC = 14.15;
+
+    const isGateBlocking = (video: HTMLVideoElement | null): boolean => {
+      if (!portalActiveRef.current || enteredFromBelowRef.current) return false;
+      if (!video || video.readyState < 2 || video.error) return false;
+      if (finaleHeldRef.current || video.ended) return false;
+      return (
+        rawProgressRef.current >= 0.72 &&
+        rawProgressRef.current <= 0.99 &&
+        video.currentTime < FINALE_GATE_RELEASE_SEC
+      );
+    };
 
     const handleWheel = (e: WheelEvent) => {
       if (!portalActiveRef.current) return;
@@ -616,46 +450,66 @@ const DesktopOdysseyPortalSection: React.FC = () => {
           Math.max(wheelBoostRef.current, impulse)
         );
 
-        if (
-          shouldGateDownwardScroll(
-            liveProgressRef.current,
-            cinemaVideo.currentTime,
-            cinemaVideo.readyState >= 2
-          )
-        ) {
+        if (isGateBlocking(cinemaVideo)) {
           e.preventDefault();
           e.stopPropagation();
           wheelBoostRef.current = Math.min(
             maxSafeRateRef.current,
-            wheelBoostRef.current + Math.min(1.6, (e.deltaY / 100) * 0.95)
+            wheelBoostRef.current + Math.min(1.8, (e.deltaY / 100) * 1.05)
           );
         }
-      } else if (e.deltaY < 0) {
-        // Lazily arm the all-I-frame rewind video only once the user actually scrolls upward in Zone 5
+      } else if (e.deltaY < 0 && !isMobileRef.current) {
         setShouldLoadScrub(true);
       }
     };
 
-    const handleGestureUnlock = () => {
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartYRef.current = e.touches[0]?.clientY ?? null;
       const cinemaVideo = cinemaVideoRef.current;
-      if (portalActiveRef.current && cinemaVideo && cinemaVideo.paused && !finaleHeldRef.current && !isRewindingRef.current) {
-        configureInlineMutedVideo(cinemaVideo);
-        const p = cinemaVideo.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
+      if (cinemaVideo && portalActiveRef.current) {
+        requestCinemaPlay(cinemaVideo, true);
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const startY = touchStartYRef.current;
+      const curY = e.touches[0]?.clientY;
+      if (startY === null || typeof curY !== 'number') return;
+      const dy = startY - curY; // > 0 means swiping finger UP -> scrolling DOWN the page
+      if (dy > 2 && isGateBlocking(cinemaVideoRef.current)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    const handleTouchEnd = () => {
+      touchStartYRef.current = null;
+    };
+
+    const handlePointerUnlock = () => {
+      const cinemaVideo = cinemaVideoRef.current;
+      if (cinemaVideo && portalActiveRef.current) {
+        requestCinemaPlay(cinemaVideo, true);
       }
     };
 
     window.addEventListener('wheel', handleWheel, { passive: false, capture: true });
-    window.addEventListener('pointerdown', handleGestureUnlock, { passive: true });
-    window.addEventListener('touchstart', handleGestureUnlock, { passive: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true, capture: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false, capture: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+    window.addEventListener('pointerdown', handlePointerUnlock, { passive: true });
     return () => {
       window.removeEventListener('wheel', handleWheel, true);
-      window.removeEventListener('pointerdown', handleGestureUnlock);
-      window.removeEventListener('touchstart', handleGestureUnlock);
+      window.removeEventListener('touchstart', handleTouchStart, true);
+      window.removeEventListener('touchmove', handleTouchMove, true);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
+      window.removeEventListener('pointerdown', handlePointerUnlock);
     };
-  }, [isReducedMotion]);
+  }, [isReducedMotion, requestCinemaPlay]);
 
-  // Main 60fps loop: Fullscreen clip-path: inset(...) Portal + Slow Cinema Play / Scroll-Down Boost / Scroll-Up Rewind
+  // Main 60fps loop: Unified Lusion clip-path: inset(...) Portal on BOTH Mobile (5A Poster -> Fullscreen) & Desktop
   useEffect(() => {
     if (isReducedMotion) return;
 
@@ -688,7 +542,11 @@ const DesktopOdysseyPortalSection: React.FC = () => {
 
       const nearViewport = rect.bottom > -stageH * 0.4 && rect.top < stageH * 1.4;
       const approach = computePortalApproachReveal(rect.top, stageH);
-      const progress = computeTabletPortalProgress(rect.top, secEl.offsetHeight, stageH);
+      const rawProgress = computeTabletPortalProgress(rect.top, secEl.offsetHeight, stageH);
+      // On mobile, hold the 5A 4:5 poster cleanly during the first 10% of sticky travel before expanding smoothly
+      const progress = isMobileRef.current
+        ? Math.max(0, (rawProgress - 0.08) / 0.92)
+        : rawProgress;
       const state = evaluateTabletPortalState(
         progress,
         restRectRef.current,
@@ -697,8 +555,7 @@ const DesktopOdysseyPortalSection: React.FC = () => {
         durationRef.current
       );
 
-      // Compute seamless spotlight baton pass driven by #zone-footer's actual arrival
-      const footerEl = progress > 0.55 ? document.getElementById('zone-footer') : null;
+      const footerEl = rawProgress > 0.55 ? document.getElementById('zone-footer') : null;
       const footerTop = footerEl ? footerEl.getBoundingClientRect().top : stageH * 2;
       const handoff = computeFinaleHandoffState(footerTop, stageH);
 
@@ -706,15 +563,23 @@ const DesktopOdysseyPortalSection: React.FC = () => {
       const scrubVideo = scrubVideoRef.current;
 
       if (prevProgressRef.current < 0) {
-        prevProgressRef.current = progress;
+        prevProgressRef.current = rawProgress;
       }
-      const deltaProgress = progress - prevProgressRef.current;
-      prevProgressRef.current = progress;
+      const deltaProgress = rawProgress - prevProgressRef.current;
+      prevProgressRef.current = rawProgress;
       const scrollVelPerSec = deltaProgress / dt;
 
-      const portalActive = nearViewport && approach.approach01 > 0.08 && handoff.handoffOpacity > 0.015;
+      const portalActive =
+        nearViewport && approach.approach01 > 0.08 && handoff.handoffOpacity > 0.015;
       liveProgressRef.current = progress;
+      rawProgressRef.current = rawProgress;
       portalActiveRef.current = portalActive;
+
+      if (!portalActive && rect.bottom < stageH * 0.5) {
+        enteredFromBelowRef.current = true;
+      } else if (rawProgress < 0.68) {
+        enteredFromBelowRef.current = false;
+      }
 
       wheelBoostRef.current *= Math.exp(-4.5 * dt);
       if (wheelBoostRef.current < 0.02) {
@@ -722,7 +587,9 @@ const DesktopOdysseyPortalSection: React.FC = () => {
       }
 
       if (portalActive) {
-        if (scrollVelPerSec < SLOW_CINEMA_CONFIG.rewindTriggerVel) {
+        const mobileSimplePlayback = isMobileRef.current;
+
+        if (!mobileSimplePlayback && scrollVelPerSec < SLOW_CINEMA_CONFIG.rewindTriggerVel) {
           wheelBoostRef.current = 0;
           finaleHeldRef.current = false;
           if (!isRewindingRef.current) {
@@ -740,7 +607,72 @@ const DesktopOdysseyPortalSection: React.FC = () => {
           lastUpwardScrollMsRef.current = now;
         }
 
-        if (isRewindingRef.current) {
+        if (mobileSimplePlayback) {
+          isRewindingRef.current = false;
+          waitingCinemaSyncRef.current = false;
+          if (cinemaVideo && cinemaVideo.readyState >= 1) {
+            // Allow clean single-shot rewatch if user scrolls all the way back to resting 4:5 poster after finale
+            if (finaleHeldRef.current && rawProgress < 0.05) {
+              finaleHeldRef.current = false;
+              try {
+                cinemaVideo.currentTime = 0.35;
+              } catch {
+                // Ignore transient seek errors
+              }
+            }
+
+            const holdEndSec = Math.min(
+              FINALE_WAVE_CONFIG.loopEndSec,
+              (Number.isFinite(cinemaVideo.duration) && cinemaVideo.duration > 1
+                ? cinemaVideo.duration
+                : durationRef.current) - 0.06
+            );
+
+            if (cinemaVideo.currentTime >= holdEndSec || cinemaVideo.ended) {
+              finaleHeldRef.current = true;
+              if (!cinemaVideo.paused) {
+                cinemaVideo.pause();
+              }
+            } else {
+              finaleHeldRef.current = false;
+              // Keep native 1.0x hardware decode on mobile — mutating playbackRate causes A/V buffer stutters
+              currentRateRef.current = 1.0;
+              if (Math.abs(cinemaVideo.playbackRate - 1.0) > 0.02) {
+                try {
+                  cinemaVideo.playbackRate = 1.0;
+                } catch {
+                  // Ignore
+                }
+              }
+              if (cinemaVideo.paused) {
+                requestCinemaPlay(cinemaVideo);
+              } else if (cinemaVideo.readyState >= 2) {
+                // Stall self-healing watchdog: recover silently if a mobile decoder ever freezes mid-stream
+                if (
+                  lastProgressedTimeRef.current < 0 ||
+                  Math.abs(cinemaVideo.currentTime - lastProgressedTimeRef.current) > 0.02
+                ) {
+                  lastProgressedTimeRef.current = cinemaVideo.currentTime;
+                  lastProgressedMsRef.current = now;
+                } else if (now - lastProgressedMsRef.current > 1150) {
+                  lastProgressedMsRef.current = now;
+                  try {
+                    cinemaVideo.currentTime = Math.min(holdEndSec - 0.12, cinemaVideo.currentTime + 0.04);
+                  } catch {
+                    // Ignore transient seek error
+                  }
+                  const p = cinemaVideo.play();
+                  if (p && typeof p.catch === 'function') p.catch(() => {});
+                }
+              }
+            }
+
+            if (cinemaVideo.readyState >= 2) {
+              cinemaVideo.style.opacity = '1';
+              rewindTimeRef.current = cinemaVideo.currentTime;
+            }
+          }
+        } else if (isRewindingRef.current) {
           if (deltaProgress < 0) {
             rewindTimeRef.current = Math.max(
               0.04,
@@ -751,14 +683,13 @@ const DesktopOdysseyPortalSection: React.FC = () => {
           if (cinemaVideo && !cinemaVideo.paused) {
             cinemaVideo.pause();
           }
-          if (scrubVideo && scrubVideo.readyState >= 1) {
+          if (!isMobileRef.current && scrubVideo && scrubVideo.readyState >= 1) {
             if (!scrubVideo.paused) scrubVideo.pause();
             requestRewindSeek(scrubVideo, rewindTimeRef.current);
             if (cinemaVideo && scrubVideo.readyState >= 2) {
               cinemaVideo.style.opacity = '0';
             }
           } else if (cinemaVideo && cinemaVideo.readyState >= 1) {
-            // Fallback rewind directly on primary +faststart video while scrub track finishes warming up
             requestRewindSeek(cinemaVideo, rewindTimeRef.current);
           }
 
@@ -780,8 +711,7 @@ const DesktopOdysseyPortalSection: React.FC = () => {
               } catch {
                 // Ignore
               }
-              const p = cinemaVideo.play();
-              if (p && typeof p.catch === 'function') p.catch(() => {});
+              requestCinemaPlay(cinemaVideo, true);
             }
           }
         } else if (cinemaVideo) {
@@ -803,7 +733,7 @@ const DesktopOdysseyPortalSection: React.FC = () => {
 
           if (cinemaVideo.readyState >= 1) {
             if (
-              progress >= 0.94 &&
+              rawProgress >= 0.94 &&
               cinemaVideo.currentTime < SLOW_CINEMA_CONFIG.gateReleaseTimeSec
             ) {
               try {
@@ -827,10 +757,9 @@ const DesktopOdysseyPortalSection: React.FC = () => {
               }
             } else {
               finaleHeldRef.current = false;
-              // Throttle playbackRate mutations (~15Hz) so WebKit/Chromium decoders stay silky smooth
               if (
-                now - lastRateAppliedMsRef.current > 65 &&
-                Math.abs(cinemaVideo.playbackRate - currentRateRef.current) > 0.03
+                now - lastRateAppliedMsRef.current > 90 &&
+                Math.abs(cinemaVideo.playbackRate - currentRateRef.current) > 0.04
               ) {
                 lastRateAppliedMsRef.current = now;
                 try {
@@ -841,10 +770,24 @@ const DesktopOdysseyPortalSection: React.FC = () => {
               }
 
               if (cinemaVideo.paused) {
-                configureInlineMutedVideo(cinemaVideo);
-                const playPromise = cinemaVideo.play();
-                if (playPromise && typeof playPromise.catch === 'function') {
-                  playPromise.catch(() => {});
+                requestCinemaPlay(cinemaVideo);
+              } else if (cinemaVideo.readyState >= 2) {
+                // Stall self-healing watchdog: recover silently if a mobile decoder ever freezes mid-stream
+                if (
+                  lastProgressedTimeRef.current < 0 ||
+                  Math.abs(cinemaVideo.currentTime - lastProgressedTimeRef.current) > 0.02
+                ) {
+                  lastProgressedTimeRef.current = cinemaVideo.currentTime;
+                  lastProgressedMsRef.current = now;
+                } else if (now - lastProgressedMsRef.current > 1150) {
+                  lastProgressedMsRef.current = now;
+                  try {
+                    cinemaVideo.currentTime = Math.min(holdEndSec - 0.12, cinemaVideo.currentTime + 0.04);
+                  } catch {
+                    // Ignore transient seek error
+                  }
+                  const p = cinemaVideo.play();
+                  if (p && typeof p.catch === 'function') p.catch(() => {});
                 }
               }
             }
@@ -880,16 +823,43 @@ const DesktopOdysseyPortalSection: React.FC = () => {
         finaleHoldMixRef.current = wantHoldMix;
       }
 
+      const FINALE_GATE_RELEASE_SEC = 14.15;
       const effectiveTimeSec = isRewindingRef.current
         ? rewindTimeRef.current
         : cinemaVideo && cinemaVideo.readyState >= 1
           ? cinemaVideo.currentTime
           : rewindTimeRef.current;
 
+      const videoCanGate = Boolean(cinemaVideo && cinemaVideo.readyState >= 2 && !cinemaVideo.error);
+      const needsWatchFinish =
+        videoCanGate &&
+        !finaleHeldRef.current &&
+        !cinemaVideo?.ended &&
+        effectiveTimeSec < FINALE_GATE_RELEASE_SEC;
+
+      // Layer 3: Hydraulic Lenis inertia ceiling clamp — prevents fast thumb swipes or trackpad flicks
+      // from overshooting Zone 5 into the Footer before the kitten finishes waving
+      if (
+        portalActive &&
+        !enteredFromBelowRef.current &&
+        needsWatchFinish &&
+        rawProgress > 0.845 &&
+        rawProgress < 0.995
+      ) {
+        const sectionDocTop = (window.scrollY || window.pageYOffset || 0) + rect.top;
+        const totalTravel = Math.max(1, secEl.offsetHeight - stageH);
+        const maxGateScrollY = Math.round(sectionDocTop + totalTravel * 0.84);
+        window.dispatchEvent(
+          new CustomEvent('myuname:clamp-scroll', {
+            detail: { maxY: maxGateScrollY },
+          })
+        );
+      }
+
       const isGated = Boolean(
         portalActive &&
-          cinemaVideo &&
-          shouldGateDownwardScroll(progress, effectiveTimeSec, cinemaVideo.readyState >= 2)
+          !enteredFromBelowRef.current &&
+          shouldGateDownwardScroll(rawProgress, effectiveTimeSec, videoCanGate, FINALE_GATE_RELEASE_SEC)
       );
       secEl.dataset.cinemaGated = isGated ? 'true' : 'false';
       secEl.dataset.finaleHeld = finaleHeldRef.current ? 'true' : 'false';
@@ -897,7 +867,8 @@ const DesktopOdysseyPortalSection: React.FC = () => {
       const videoDark01 = smoothstep(11.35, 11.95, effectiveTimeSec) * state.zoomT;
       const effectiveDark01 = Math.max(state.nocturnalDarkness01, videoDark01);
 
-      secEl.dataset.portalProgress = progress.toFixed(3);
+      secEl.dataset.portalMode = isMobileRef.current ? 'mobile-lusion-portal' : 'desktop-portal';
+      secEl.dataset.portalProgress = rawProgress.toFixed(3);
       secEl.dataset.odysseyDark = effectiveDark01.toFixed(3);
       secEl.dataset.zoomT = state.zoomT.toFixed(3);
       secEl.dataset.playbackMode = isRewindingRef.current ? 'rewind' : 'forward';
@@ -919,7 +890,7 @@ const DesktopOdysseyPortalSection: React.FC = () => {
           }
           portalLayerRef.current.style.opacity = combinedOpacity.toFixed(4);
           portalLayerRef.current.style.backgroundColor =
-            effectiveDark01 > 0.35 ? '#070505' : '#F3DFD0';
+            effectiveDark01 > 0.35 ? '#070505' : '#180E0B';
           portalLayerRef.current.style.transform =
             approach.approach01 < 0.999
               ? `translate3d(0px, ${approach.frameTranslateYPx}px, 0px)`
@@ -957,7 +928,8 @@ const DesktopOdysseyPortalSection: React.FC = () => {
 
         if (motesLayerRef.current) {
           const moteAlpha =
-            state.zoomT * (0.56 + 0.34 * finaleHoldMixRef.current) * handoff.handoffOpacity;
+            (0.28 + state.zoomT * (0.34 + 0.32 * finaleHoldMixRef.current)) *
+            handoff.handoffOpacity;
           motesLayerRef.current.style.opacity = moteAlpha.toFixed(4);
         }
 
@@ -967,6 +939,13 @@ const DesktopOdysseyPortalSection: React.FC = () => {
           scrollCueRef.current.style.opacity = cueAlpha.toFixed(4);
           const cueBob = Math.sin(tSec * 2.2) * 3.5;
           scrollCueRef.current.style.transform = `translate3d(-50%, ${cueBob.toFixed(2)}px, 0px)`;
+        }
+
+        if (gateBarWrapRef.current && gateBarFillRef.current) {
+          const barAlpha = isGated ? 0.85 * handoff.handoffOpacity : 0;
+          gateBarWrapRef.current.style.opacity = barAlpha.toFixed(3);
+          const watchPct = Math.max(0.03, Math.min(1, effectiveTimeSec / FINALE_GATE_RELEASE_SEC));
+          gateBarFillRef.current.style.transform = `scaleX(${watchPct.toFixed(4)})`;
         }
 
         const totalEditorialOpacity = state.editorialOpacity * approach.wordsOpacity;
@@ -984,10 +963,12 @@ const DesktopOdysseyPortalSection: React.FC = () => {
         });
 
         const effectiveRibbonDraw =
-          progress > 0 ? state.ribbonDraw01 : approach.ribbonBaseDraw01;
+          rawProgress > 0 ? state.ribbonDraw01 : approach.ribbonBaseDraw01;
         if (ribbonWrapRef.current) {
-          ribbonWrapRef.current.style.opacity = (state.ribbonOpacity * approach.frameOpacity).toFixed(4);
-          ribbonWrapRef.current.style.transform = `translate3d(0, ${(-progress * 90).toFixed(1)}px, 0)`;
+          ribbonWrapRef.current.style.opacity = (
+            state.ribbonOpacity * approach.frameOpacity
+          ).toFixed(4);
+          ribbonWrapRef.current.style.transform = `translate3d(0, ${(-rawProgress * 90).toFixed(1)}px, 0)`;
         }
         if (ribbonPathRef.current) {
           const offset = mainRibbonLen * (1 - effectiveRibbonDraw);
@@ -1003,7 +984,8 @@ const DesktopOdysseyPortalSection: React.FC = () => {
         const pAlpha = 1 - Math.exp(-7.5 * dt);
         pSmooth.x01 += (pTarget.x01 - pSmooth.x01) * pAlpha;
         pSmooth.y01 += (pTarget.y01 - pSmooth.y01) * pAlpha;
-        const wantHover = pTarget.inside && state.zoomT > 0.6 && handoff.bottomFeather01 < 0.2 ? 1 : 0;
+        const wantHover =
+          pTarget.inside && state.zoomT > 0.6 && handoff.bottomFeather01 < 0.2 ? 1 : 0;
         pSmooth.hover += (wantHover - pSmooth.hover) * pAlpha;
 
         if (videoParallaxRef.current) {
@@ -1031,9 +1013,10 @@ const DesktopOdysseyPortalSection: React.FC = () => {
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [isReducedMotion, requestRewindSeek]);
+  }, [isReducedMotion, requestCinemaPlay, requestRewindSeek]);
 
   const handleStagePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') return;
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
     pointerTargetRef.current = {
@@ -1047,13 +1030,17 @@ const DesktopOdysseyPortalSection: React.FC = () => {
     pointerTargetRef.current = { x01: 0.5, y01: 0.5, inside: false };
   };
 
+  const handleOpenFullscreenSound = () => {
+    onOpenOdysseyModal?.(screenSlotRef.current?.getBoundingClientRect());
+  };
+
   let runningGlyphIdx = 0;
 
   return (
     <section
       id="zone-odyssey"
       ref={sectionRef}
-      data-portal-mode="desktop-portal"
+      data-portal-mode={isMobile ? 'mobile-lusion-portal' : 'desktop-portal'}
       data-portal-progress="0.000"
       data-odyssey-dark="0.000"
       data-zoom-t="0.000"
@@ -1062,13 +1049,13 @@ const DesktopOdysseyPortalSection: React.FC = () => {
       data-video-time="0.35"
       data-act-id="approach"
       aria-label="沉浸式全屏剪裁传送门入镜与 15 秒焦糖布丁小猫甜点多世界穿越"
-      className="relative z-[18] w-full min-h-[430vh] motion-reduce:min-h-screen"
+      className="relative z-[18] w-full min-h-[270vh] md:min-h-[430vh] motion-reduce:min-h-screen"
     >
       <div
         ref={stageRef}
         onPointerMove={handleStagePointerMove}
         onPointerLeave={handleStagePointerLeave}
-        className="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center"
+        className="sticky top-0 h-screen h-[100dvh] w-full overflow-hidden flex items-center justify-center"
       >
         {/* Sweeping Sculpted Patisserie Silk Ribbon Backdrop */}
         <div
@@ -1093,11 +1080,17 @@ const DesktopOdysseyPortalSection: React.FC = () => {
                 <stop offset="50%" stopColor="#FFE8D6" stopOpacity="0.38" />
                 <stop offset="100%" stopColor="#FFF7F0" stopOpacity="0.65" />
               </linearGradient>
-              <filter id="odyssey-ribbon-shadow" x="-15%" y="-15%" width="130%" height="130%">
-                <feDropShadow dx="0" dy="18" stdDeviation="20" floodColor="#B86B62" floodOpacity="0.18" />
-              </filter>
             </defs>
 
+            {/* Lightweight blur-free soft offset ribbon shadow (zero SVG Gaussian filter overhead on mobile GPU) */}
+            <path
+              d="M -110 808 C 90 758, 220 608, 460 583 C 720 556, 795 738, 1085 638 C 1270 574, 1340 303, 1540 138"
+              fill="none"
+              stroke="#B86B62"
+              strokeOpacity="0.10"
+              strokeWidth="78"
+              strokeLinecap="round"
+            />
             <path
               ref={ribbonPathRef}
               d="M -110 790 C 90 740, 220 590, 460 565 C 720 538, 795 720, 1085 620 C 1270 556, 1340 285, 1540 120"
@@ -1105,7 +1098,6 @@ const DesktopOdysseyPortalSection: React.FC = () => {
               stroke="url(#odyssey-silk-grad)"
               strokeWidth="68"
               strokeLinecap="round"
-              filter="url(#odyssey-ribbon-shadow)"
             />
             <path
               ref={ribbonHighlightPathRef}
@@ -1118,23 +1110,23 @@ const DesktopOdysseyPortalSection: React.FC = () => {
           </svg>
         </div>
 
-        {/* Clean Asymmetric Split: Left Portal Slot Anchor + Right Gravity-Dispersed Sculptural Words */}
-        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-6 sm:px-10 md:px-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <div className="relative z-10 lg:col-span-7 flex items-center justify-center">
+        {/* Resting Anchor Grid: Mobile = Cream-backdrop Gravity Words Above Clean Video Window; Desktop = Left 16:9 + Right Gravity Words */}
+        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-[5vw] md:px-14 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-14 items-center">
+          <div className="relative z-10 order-2 lg:order-1 lg:col-span-7 flex items-center justify-center">
             <div
               ref={screenSlotRef}
-              className="relative w-full max-w-[740px] aspect-video"
+              className="relative w-full max-w-[440px] aspect-[4/3] sm:aspect-video lg:max-w-[740px] lg:aspect-video"
             >
               <div
                 ref={slotShadowRef}
                 aria-hidden="true"
                 className="w-full h-full rounded-[24px] pointer-events-none will-change-[opacity,transform]"
                 style={{
-                  boxShadow: '0 30px 68px -18px rgba(74, 52, 46, 0.26)',
+                  boxShadow: '0 32px 72px -20px rgba(32, 18, 14, 0.36)',
                 }}
               />
               {isReducedMotion && (
-                <div className="absolute inset-0 rounded-[24px] overflow-hidden bg-[#F3DFD0]">
+                <div className="absolute inset-0 rounded-[24px] overflow-hidden bg-[#180E0B]">
                   <video
                     src={ASTRONAUT_VIDEO_SRC}
                     poster={ASTRONAUT_POSTER_SRC}
@@ -1149,15 +1141,16 @@ const DesktopOdysseyPortalSection: React.FC = () => {
             </div>
           </div>
 
+          {/* Gravity-Dispersed Editorial Words on Cream Backdrop (above video on mobile/tablet, right column on desktop) */}
           <div
             ref={editorialRef}
             data-testid="odyssey-gravity-words"
-            className="relative z-10 lg:col-span-5 flex flex-col items-start justify-center select-none pointer-events-none"
+            className="flex relative z-10 order-1 lg:order-2 lg:col-span-5 w-full max-w-[440px] lg:max-w-none mx-auto lg:mx-0 flex-col items-start justify-center select-none pointer-events-none"
           >
             <h2
               data-design-text-token="display-xl"
               aria-label="DIVE INTO SWEET."
-              className="flex flex-col gap-1 sm:gap-1.5 font-headline uppercase leading-[0.90] tracking-[-0.035em] text-[clamp(3.35rem,7.2vw,6.85rem)]"
+              className="flex flex-col gap-1 sm:gap-1.5 font-headline uppercase leading-[0.90] tracking-[-0.035em] text-[clamp(2.55rem,11.5vw,4.15rem)] lg:text-[clamp(3.35rem,7.2vw,6.85rem)]"
             >
               {GRAVITY_WORDS.map((word) => (
                 <span
@@ -1196,7 +1189,7 @@ const DesktopOdysseyPortalSection: React.FC = () => {
           <div
             ref={portalLayerRef}
             data-testid="odyssey-tablet-frame"
-            className="absolute inset-0 z-20 overflow-hidden bg-[#F3DFD0] pointer-events-none will-change-[clip-path,opacity,transform]"
+            className="absolute inset-0 z-20 overflow-hidden bg-[#180E0B] pointer-events-none will-change-[clip-path,opacity,transform]"
             style={{
               clipPath: `inset(${DEFAULT_REST_RECT.top}px ${DEFAULT_REST_RECT.left}px ${DEFAULT_REST_RECT.top}px ${DEFAULT_REST_RECT.left}px round 24px)`,
             }}
@@ -1216,25 +1209,27 @@ const DesktopOdysseyPortalSection: React.FC = () => {
                     isVideoReady ? 'opacity-0' : 'opacity-100'
                   }`}
                 />
-                {/* Lazily loaded all-I-frame rewind track: only fetched once user scrolls upward inside Zone 5 */}
-                <video
-                  ref={scrubVideoRef}
-                  data-testid="odyssey-scrub-video"
-                  src={shouldLoadScrub ? ASTRONAUT_SCRUB_VIDEO_SRC : undefined}
-                  poster={ASTRONAUT_POSTER_SRC}
-                  preload={shouldLoadScrub ? 'auto' : 'none'}
-                  playsInline
-                  muted
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-                {/* Primary top layer: +faststart native 1080p film for silky 0.65x slow-play & scroll-down speed boost */}
+                {/* Desktop-only lazy all-I-frame rewind track (never loaded on mobile to save cellular bandwidth!) */}
+                {!isMobile && shouldLoadScrub && (
+                  <video
+                    ref={scrubVideoRef}
+                    data-testid="odyssey-scrub-video"
+                    src={ASTRONAUT_SCRUB_VIDEO_SRC}
+                    poster={ASTRONAUT_POSTER_SRC}
+                    preload="auto"
+                    playsInline
+                    muted
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                )}
+                {/* Primary top layer: in-memory Blob URL (zero Range/HTTP1.1 stalls) + faststart fallback */}
                 <video
                   ref={cinemaVideoRef}
                   data-testid="odyssey-cinema-video"
-                  src={shouldLoadMedia ? ASTRONAUT_VIDEO_SRC : undefined}
+                  src={cinemaBlobSrc ?? undefined}
                   poster={ASTRONAUT_POSTER_SRC}
                   autoPlay
-                  preload={shouldLoadMedia ? 'auto' : 'metadata'}
+                  preload="auto"
                   playsInline
                   muted
                   className="absolute inset-0 w-full h-full object-cover transition-opacity duration-150"
@@ -1287,6 +1282,24 @@ const DesktopOdysseyPortalSection: React.FC = () => {
               <span className="text-[#FF9AA6]">↓</span>
             </div>
 
+            {/* Whisper-thin 1.5px champagne progress thread along bottom edge while watching before unlock */}
+            <div
+              ref={gateBarWrapRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[2px] bg-[#FFF6EC]/12 transition-opacity duration-300"
+              style={{ opacity: 0 }}
+            >
+              <div
+                ref={gateBarFillRef}
+                className="h-full w-full origin-left will-change-transform"
+                style={{
+                  transform: 'scaleX(0.03)',
+                  background:
+                    'linear-gradient(90deg, rgba(255, 198, 174, 0.72) 0%, rgba(255, 240, 212, 0.96) 100%)',
+                }}
+              />
+            </div>
+
             {/* Soft nocturnal radial vignette feathering edges during final dissolve into Zone 6 dark spotlight */}
             <div
               ref={exitVignetteRef}
@@ -1299,6 +1312,16 @@ const DesktopOdysseyPortalSection: React.FC = () => {
               }}
             />
           </div>
+        )}
+
+        {/* Transparent tap target on mobile for opening full audio theater modal */}
+        {isMobile && !isReducedMotion && (
+          <button
+            type="button"
+            aria-label="轻点全屏有声观看焦糖布丁小猫短片"
+            onClick={handleOpenFullscreenSound}
+            className="absolute inset-x-[6vw] top-[18vh] bottom-[18vh] z-30 bg-transparent cursor-pointer focus-visible:outline-none"
+          />
         )}
       </div>
     </section>

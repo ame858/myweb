@@ -172,13 +172,13 @@ export const SilkReelStage: React.FC<SilkReelStageProps> = ({ onOpenSilkModal })
     <section
       id="zone-reel"
       aria-label="第三屏：纯享丝绸画布文字态度影院"
-      className="relative w-full min-h-[108vh] -mt-[20vh] md:min-h-[135vh] md:-mt-[34vh]"
+      className="relative w-full min-h-[135vh] -mt-[34vh]"
     >
       <div
         id="reel-sticky-stage"
-        className="sticky top-0 z-30 h-screen w-full overflow-hidden flex items-center justify-center px-[5vw] py-[6vh] md:px-[3vw] md:py-[4vh] pointer-events-none"
+        className="sticky top-0 z-30 h-screen h-[100dvh] w-full overflow-hidden flex items-center justify-center px-[3vw] py-[4vh] pointer-events-none"
       >
-        {/* Responsive Silk Cinema Frame: Generous Breathing Poster Card on Mobile, 16:9 Cinema on Desktop */}
+        {/* Responsive Silk Cinema Frame: Full Editorial 9:14 Vertical Poster on Mobile, 16:9 Cinema on Desktop */}
         <div
           id="reel-target-frame"
           ref={frameRef}
@@ -197,7 +197,7 @@ export const SilkReelStage: React.FC<SilkReelStageProps> = ({ onOpenSilkModal })
               onOpenSilkModal(frameRef.current?.getBoundingClientRect());
             }
           }}
-          className="relative w-[min(86vw,calc(58vh*9/13))] aspect-[9/13] md:w-[min(94vw,1520px,calc(88vh*16/9))] md:aspect-video rounded-[18px] md:rounded-[14px] overflow-hidden bg-[#341F1A] cursor-grab active:cursor-grabbing select-none pointer-events-auto will-change-[opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78]"
+          className="relative w-[min(92vw,calc(78vh*9/14))] aspect-[9/14] md:w-[min(94vw,1520px,calc(88vh*16/9))] md:aspect-video rounded-[14px] overflow-hidden bg-[#341F1A] cursor-grab active:cursor-grabbing select-none pointer-events-auto will-change-[opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78]"
         >
           <canvas
             id="reel-live-canvas"
