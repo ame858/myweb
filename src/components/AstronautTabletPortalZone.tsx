@@ -80,6 +80,7 @@ export const AstronautTabletPortalZone: React.FC = () => {
   const cinemaVideoRef = useRef<HTMLVideoElement | null>(null);
   const videoParallaxRef = useRef<HTMLDivElement | null>(null);
   const motesLayerRef = useRef<HTMLDivElement | null>(null);
+  const scrollCueRef = useRef<HTMLDivElement | null>(null);
   const editorialRef = useRef<HTMLDivElement | null>(null);
   const glyphRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const ribbonWrapRef = useRef<HTMLDivElement | null>(null);
@@ -105,6 +106,8 @@ export const AstronautTabletPortalZone: React.FC = () => {
   const lastUpwardScrollMsRef = useRef<number>(0);
   const rewindTimeRef = useRef<number>(0.35);
   const waitingCinemaSyncRef = useRef<boolean>(false);
+  const finaleHeldRef = useRef<boolean>(false);
+  const finaleHoldMixRef = useRef<number>(0);
   const liveProgressRef = useRef<number>(0);
   const portalActiveRef = useRef<boolean>(false);
 
@@ -354,6 +357,7 @@ export const AstronautTabletPortalZone: React.FC = () => {
         // 1. Slow Cinema Play (0.65x) + Downward Scroll Speed-Up (up to 4.5x) + Upward Scroll Rewind (all-I-frame scrub)
         if (scrollVelPerSec < SLOW_CINEMA_CONFIG.rewindTriggerVel) {
           wheelBoostRef.current = 0;
+          finaleHeldRef.current = false;
           if (!isRewindingRef.current) {
             isRewindingRef.current = true;
             waitingCinemaSyncRef.current = false;
@@ -434,27 +438,34 @@ export const AstronautTabletPortalZone: React.FC = () => {
               }
             }
 
-            // Once the kitten finishes waving in the nocturnal spotlight, seamlessly loop the waving finale
-            if (cinemaVideo.currentTime >= FINALE_WAVE_CONFIG.loopEndSec) {
-              try {
-                cinemaVideo.currentTime = FINALE_WAVE_CONFIG.loopStartSec;
-              } catch {
-                // Ignore transient seek errors
-              }
-            }
+            // Proposal 1: Hold gracefully on the final smiling paw-wave frame (14.84s) with zero backflip replay
+            const holdEndSec = Math.min(
+              FINALE_WAVE_CONFIG.loopEndSec,
+              (Number.isFinite(cinemaVideo.duration) && cinemaVideo.duration > 1
+                ? cinemaVideo.duration
+                : durationRef.current) - 0.06
+            );
 
-            if (Math.abs(cinemaVideo.playbackRate - currentRateRef.current) > 0.015) {
-              try {
-                cinemaVideo.playbackRate = currentRateRef.current;
-              } catch {
-                // Ignore unsupported rate clamps
+            if (cinemaVideo.currentTime >= holdEndSec || cinemaVideo.ended) {
+              finaleHeldRef.current = true;
+              if (!cinemaVideo.paused) {
+                cinemaVideo.pause();
               }
-            }
+            } else {
+              finaleHeldRef.current = false;
+              if (Math.abs(cinemaVideo.playbackRate - currentRateRef.current) > 0.015) {
+                try {
+                  cinemaVideo.playbackRate = currentRateRef.current;
+                } catch {
+                  // Ignore unsupported rate clamps
+                }
+              }
 
-            if (cinemaVideo.paused) {
-              const playPromise = cinemaVideo.play();
-              if (playPromise && typeof playPromise.catch === 'function') {
-                playPromise.catch(() => {});
+              if (cinemaVideo.paused) {
+                const playPromise = cinemaVideo.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                  playPromise.catch(() => {});
+                }
               }
             }
 
@@ -472,6 +483,7 @@ export const AstronautTabletPortalZone: React.FC = () => {
         // Pause videos cleanly when scrolled off-stage to keep CPU/GPU at 0%
         isRewindingRef.current = false;
         waitingCinemaSyncRef.current = false;
+        finaleHeldRef.current = false;
         wheelBoostRef.current = 0;
         currentRateRef.current = SLOW_CINEMA_CONFIG.baseRate;
         if (cinemaVideo && !cinemaVideo.paused) {
@@ -480,6 +492,14 @@ export const AstronautTabletPortalZone: React.FC = () => {
         if (scrubVideo && !scrubVideo.paused) {
           scrubVideo.pause();
         }
+      }
+
+      // Smoothly ramp weightless finale-hold breathing & SCROLL ↓ cue when resting on the final wave frame
+      const wantHoldMix = portalActive && finaleHeldRef.current && !isRewindingRef.current ? 1 : 0;
+      finaleHoldMixRef.current +=
+        (wantHoldMix - finaleHoldMixRef.current) * (1 - Math.exp(-(wantHoldMix ? 3.2 : 10.0) * dt));
+      if (Math.abs(finaleHoldMixRef.current - wantHoldMix) < 0.003) {
+        finaleHoldMixRef.current = wantHoldMix;
       }
 
       const effectiveTimeSec = isRewindingRef.current
@@ -494,6 +514,7 @@ export const AstronautTabletPortalZone: React.FC = () => {
           shouldGateDownwardScroll(progress, effectiveTimeSec, cinemaVideo.readyState >= 2)
       );
       secEl.dataset.cinemaGated = isGated ? 'true' : 'false';
+      secEl.dataset.finaleHeld = finaleHeldRef.current ? 'true' : 'false';
 
       // Sync nocturnal dark backdrop with both scroll end AND actual video spotlight cut (t >= 11.45s)
       const videoDark01 = smoothstep(11.35, 11.95, effectiveTimeSec) * state.zoomT;
@@ -564,8 +585,17 @@ export const AstronautTabletPortalZone: React.FC = () => {
         }
 
         if (motesLayerRef.current) {
-          const moteAlpha = state.zoomT * 0.58 * handoff.handoffOpacity;
+          const moteAlpha =
+            state.zoomT * (0.56 + 0.34 * finaleHoldMixRef.current) * handoff.handoffOpacity;
           motesLayerRef.current.style.opacity = moteAlpha.toFixed(4);
+        }
+
+        if (scrollCueRef.current) {
+          const cueAlpha =
+            finaleHoldMixRef.current * (1 - handoff.bottomFeather01) * handoff.handoffOpacity;
+          scrollCueRef.current.style.opacity = cueAlpha.toFixed(4);
+          const cueBob = Math.sin(tSec * 2.2) * 3.5;
+          scrollCueRef.current.style.transform = `translate3d(-50%, ${cueBob.toFixed(2)}px, 0px)`;
         }
 
         // 3. Per-Glyph Zero-Gravity Dispersion + clean early exit before portal reaches mid-screen
@@ -615,7 +645,14 @@ export const AstronautTabletPortalZone: React.FC = () => {
             pSmooth.hover,
             actState.act.povDepthBoost
           );
-          videoParallaxRef.current.style.transform = `translate3d(${tilt.mediaShiftXPx}px, ${tilt.mediaShiftYPx}px, 0) scale(${tilt.mediaScale})`;
+          const holdW = finaleHoldMixRef.current * (1 - handoff.bottomFeather01 * 0.6);
+          const holdFloatX = Math.sin(tSec * 0.85) * 4.5 * holdW;
+          const holdFloatY = Math.cos(tSec * 1.15) * 4.0 * holdW;
+          const holdScale = 1 + (0.012 + 0.008 * Math.sin(tSec * 1.0)) * holdW;
+          const totalX = tilt.mediaShiftXPx + holdFloatX;
+          const totalY = tilt.mediaShiftYPx + holdFloatY;
+          const totalScale = tilt.mediaScale * holdScale;
+          videoParallaxRef.current.style.transform = `translate3d(${totalX.toFixed(2)}px, ${totalY.toFixed(2)}px, 0) scale(${totalScale.toFixed(4)})`;
         }
       }
 
@@ -871,6 +908,17 @@ export const AstronautTabletPortalZone: React.FC = () => {
                   }
                 />
               ))}
+            </div>
+
+            {/* Minimal champagne-gold scroll prompt gently fading in once kitten settles into its final wave */}
+            <div
+              ref={scrollCueRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-8 left-1/2 z-30 flex items-center gap-2 font-mono text-[11px] tracking-[0.26em] uppercase text-[#FFE6C4]/75 select-none"
+              style={{ opacity: 0, transform: 'translate3d(-50%, 0px, 0px)' }}
+            >
+              <span>SCROLL</span>
+              <span className="text-[#FF9AA6]">↓</span>
             </div>
 
             {/* Soft nocturnal radial vignette feathering edges during final dissolve into Zone 6 dark spotlight */}
