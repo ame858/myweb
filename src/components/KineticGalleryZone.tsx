@@ -395,7 +395,7 @@ export const KineticGalleryZone: React.FC<KineticGalleryZoneProps> = ({
           loop
           muted
           playsInline
-          preload="auto"
+          preload={isFront ? 'auto' : 'metadata'}
           aria-label={work.imageAlt || work.title}
           className="w-full h-full object-cover"
         />

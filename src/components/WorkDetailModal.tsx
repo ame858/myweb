@@ -161,6 +161,29 @@ export const WorkDetailModal: React.FC<WorkDetailModalProps> = ({
 
   // Keyboard shortcuts: ESC closes archive first then theater, ArrowLeft/Right swipes filmstrip
   useEffect(() => {
+    if (!work || work.kind !== 'cinema-film') return;
+    const video = videoRef.current;
+    if (!video) return;
+    video.setAttribute('webkit-playsinline', 'true');
+    video.setAttribute('playsinline', 'true');
+    const tryPlay = () => {
+      const p = video.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          video.defaultMuted = true;
+          video.muted = true;
+          setVideoMuted(true);
+          video.play().catch(() => {});
+        });
+      }
+    };
+    tryPlay();
+    video.addEventListener('canplay', tryPlay, { once: true });
+    return () => video.removeEventListener('canplay', tryPlay);
+  }, [work]);
+
+  // Keyboard shortcuts: ESC closes archive first then theater, ArrowLeft/Right swipes filmstrip
+  useEffect(() => {
     if (!work) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

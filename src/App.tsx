@@ -203,7 +203,9 @@ export default function App() {
           onNudgeOven={handleNudgeOven}
         />
 
-        <AstronautTabletPortalZone />
+        <AstronautTabletPortalZone
+          onOpenOdysseyModal={(rect) => handleOpenWork(KINETIC_INTRO_WORK, rect)}
+        />
 
         <FooterCollectorZone
           userName={USER_NAME}
