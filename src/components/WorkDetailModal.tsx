@@ -28,8 +28,8 @@ interface TheaterTheme {
 }
 
 function getTheaterTheme(work: WorkItem): TheaterTheme {
-  // Exclusive per-work full-bleed atmosphere: Warm Patisserie Cream for sunlit 01, Dark Cocoa for moody studio films 02-05
-  const isDark = work.index !== '01';
+  // Exclusive per-work full-bleed atmosphere: Warm Patisserie Cream for sunlit 00 & 01, Dark Cocoa for moody studio films 02-05
+  const isDark = work.index !== '00' && work.index !== '01';
 
   if (isDark) {
     return {

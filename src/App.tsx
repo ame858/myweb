@@ -18,33 +18,37 @@ import {
 import { IntroAndSilkStage } from './components/IntroAndSilkStage';
 import { SilkReelStage } from './components/SilkReelStage';
 import { KineticGalleryZone } from './components/KineticGalleryZone';
+import { AstronautTabletPortalZone } from './components/AstronautTabletPortalZone';
 import { FooterCollectorZone } from './components/FooterCollectorZone';
 import { WorkDetailModal } from './components/WorkDetailModal';
 import { ContactModal } from './components/ContactModal';
+
+import { ASTRONAUT_VIDEO_SRC } from './utils/astronautOdyssey';
 
 const PREHEAT_STORAGE_KEY = 'myuname_vitrine_preheat_v1';
 
 const KINETIC_INTRO_WORK: WorkItem = {
   index: '00',
-  kicker: 'PERSONAL MANIFESTO · 01',
-  discipline: 'Kinetic Type / WebGL Silk',
-  title: 'ATTITUDE IN MOTION',
-  subtitleCn: '12 秒个人态度文字动态介绍',
+  kicker: 'FEATURED ODYSSEY · 00',
+  discipline: 'Lusion 3D POV / Film',
+  title: 'MACARON ODYSSEY',
+  subtitleCn: '15 秒太空人一镜到底马卡龙宇宙短片',
   motion: 'a',
   cursorLabel: 'PLAY',
-  headerBgClass: 'bg-[#FFB7B2]',
+  headerBgClass: 'bg-[#F5E0D0]',
   headerTextClass: 'text-[#4A342E]',
   dotClass: 'bg-[#FFE8A3] border border-[#4A342E]/20',
   status: 'live',
-  statusLabel: 'PERSONAL REEL',
-  kind: 'kinetic-reel',
-  bgHex: '#341F1A',
-  imageAlt: 'MYUNAME 12 秒个人态度文字动态介绍',
+  statusLabel: '15S ONE-TAKE FILM',
+  kind: 'cinema-film',
+  videoSrc: ASTRONAUT_VIDEO_SRC,
+  bgHex: '#F3DFD0',
+  imageAlt: '微型宇航员从第三视角进入头盔第一人称穿越马卡龙宇宙再挥手致意的 15 秒短片',
   year: '2026',
-  role: 'Kinetic Typography · 32×32 Silk',
-  stack: ['Canvas2D Motion', 'Fraunces Display', 'Three.js 32×32 Silk', 'Web Audio 120 BPM'],
+  role: '15s One-Take · 3rd → 1st → 3rd POV',
+  stack: ['15s One-Take CGI', 'Three.js VideoTexture 3D Peel', 'Magnetic POV Tilt', 'Stereo Soundtrack'],
   summary:
-    '一段 12 秒 6 幕节奏感实时渲染的个人态度文字介绍：从第二屏小窗抽离，经 32×32 WebGL 丝绸画布无缝展开到第三屏全幅影院。',
+    '一段 15 秒一镜到底的马卡龙宇宙漂浮之旅：从第二屏左下小窗以 3D 立体弧面翻展至第三屏 94vw 超大银幕，经历第三视角逼近头盔、第一人称穿行甜点洞石与金箔云海、再拉回第三视角向观众挥手致意。',
 };
 
 export default function App() {
@@ -198,6 +202,8 @@ export default function App() {
           preheatMap={preheatMap}
           onNudgeOven={handleNudgeOven}
         />
+
+        <AstronautTabletPortalZone />
 
         <FooterCollectorZone
           userName={USER_NAME}

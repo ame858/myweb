@@ -53,12 +53,12 @@ export const IntroAndSilkStage: React.FC<IntroAndSilkStageProps> = ({ onOpenSilk
       const silkActive = silkCanvas ? silkCanvas.style.visibility === 'visible' : false;
       const introNearViewport =
         Boolean(introRect) && introRect!.bottom > -120 && introRect!.top < vh + 180;
-      const settledInZone3 =
-        Boolean(reelRect) && reelRect!.top <= 24 && !silkActive;
+      const reelUpperActive =
+        Boolean(reelRect) && reelRect!.top > -180 && reelRect!.top < vh + 120;
 
-      if ((introNearViewport || silkActive) && !settledInZone3) {
-        // Smooth 30fps cap keeps CPU/memory effortless while staying crisp for typography
-        if (nowMs - lastDrawMs >= 32) {
+      if (introNearViewport || silkActive || reelUpperActive) {
+        // Smooth 30fps cap keeps CPU/memory effortless while staying synced for zero-flash handoffs
+        if (nowMs - lastDrawMs >= 28) {
           lastDrawMs = nowMs;
           drawKineticReelFrame(ctx, 1120, 630, getSharedReelTimeSec(nowMs));
         }
@@ -75,7 +75,7 @@ export const IntroAndSilkStage: React.FC<IntroAndSilkStageProps> = ({ onOpenSilk
     <section
       id="zone-intro"
       aria-label="第二屏：大尺幅宣言标题、右侧简介与左下角文字态度短片视窗"
-      className="relative z-10 w-full min-h-[128vh]"
+      className="relative z-10 w-full min-h-[138vh]"
     >
       <div
         id="intro-sticky-stage"

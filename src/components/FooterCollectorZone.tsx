@@ -110,19 +110,26 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
       );
       spotCurrentRef.current = nextSpot;
 
-      // 2. Seamless scroll-driven full-viewport blackout (ZERO horizontal seam between Zone 4 & Zone 5)
+      // 2. Seamless scroll-driven full-viewport blackout (ZERO horizontal seam between Odyssey Portal & Footer)
       const footerEl = footerRef.current;
+      const odysseyEl = document.getElementById('zone-odyssey');
       let targetBlackout = 0;
       if (footerEl) {
         const rect = footerEl.getBoundingClientRect();
         const vh = window.innerHeight || 900;
-        targetBlackout = computeFooterBlackoutProgress(rect.top, vh, isAfterHoursRef.current);
+        const footerBlackout = computeFooterBlackoutProgress(rect.top, vh, isAfterHoursRef.current);
+        const odysseyDark =
+          isAfterHoursRef.current && odysseyEl
+            ? Math.max(0, Math.min(1, parseFloat(odysseyEl.dataset.odysseyDark ?? '0') || 0))
+            : 0;
+        targetBlackout = Math.max(footerBlackout, odysseyDark);
       }
 
       const prevBlackout = blackoutRef.current;
+      const blackoutLambda = targetBlackout < prevBlackout ? 18.0 : 10.5;
       let nextBlackout =
-        prevBlackout + (targetBlackout - prevBlackout) * (1 - Math.exp(-9.5 * dt));
-      if (Math.abs(nextBlackout - targetBlackout) < 0.001) {
+        prevBlackout + (targetBlackout - prevBlackout) * (1 - Math.exp(-blackoutLambda * dt));
+      if (Math.abs(nextBlackout - targetBlackout) < 0.002) {
         nextBlackout = targetBlackout;
       }
       blackoutRef.current = nextBlackout;
@@ -180,14 +187,16 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
         footerEl.dataset.blackout = nextBlackout.toFixed(2);
       }
 
-      // 4. Dramatically glide Zone 4 upward & dissolve into the dark room as spotlight column opens
-      const tapeEl = document.getElementById('zone-tape');
-      const tapeInnerEl = document.getElementById('zone-tape-inner');
-      if (tapeEl) {
-        tapeEl.style.opacity = zone4Exit.opacity.toFixed(3);
-      }
-      if (tapeInnerEl) {
-        tapeInnerEl.style.transform = `translate3d(0px, ${zone4Exit.translateYPx}px, 0px) scale(${zone4Exit.scale})`;
+      // 4. Only glide Zone 4 upward if no Odyssey Portal section sits between Zone 4 and Footer
+      if (!odysseyEl) {
+        const tapeEl = document.getElementById('zone-tape');
+        const tapeInnerEl = document.getElementById('zone-tape-inner');
+        if (tapeEl) {
+          tapeEl.style.opacity = zone4Exit.opacity.toFixed(3);
+        }
+        if (tapeInnerEl) {
+          tapeInnerEl.style.transform = `translate3d(0px, ${zone4Exit.translateYPx}px, 0px) scale(${zone4Exit.scale})`;
+        }
       }
 
       // 5. Sync 3D Three.js stage lighting (SpotLight + ambient dim) with blackout & cursor
@@ -469,7 +478,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
                   data-design-text-token="mono-sm"
                   className="footer-curtain-item block font-mono text-[11px] tracking-[0.24em] uppercase will-change-transform motion-reduce:!opacity-100 motion-reduce:!transform-none text-[#C8ABA0]"
                 >
-                  05 · AFTER HOURS · SPOTLIGHT
+                  06 · AFTER HOURS · SPOTLIGHT
                 </span>
               </div>
 

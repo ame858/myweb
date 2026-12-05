@@ -706,6 +706,14 @@ body.ribbon-webgl-active #narrative-lines-svg {
   -webkit-text-fill-color: transparent;
 }
 
+/* Zone 4.5: Direction 1 Hollow Couture Outline Glyph for Gravity-Dispersed Words */
+.odyssey-outline-glyph {
+  color: rgba(255, 224, 212, 0.22);
+  -webkit-text-stroke: 1.85px rgba(74, 52, 46, 0.78);
+  paint-order: stroke fill;
+}
+
+
 .footer-email-spotlight {
   background-image:
     radial-gradient(
