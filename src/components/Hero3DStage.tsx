@@ -138,10 +138,22 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       return;
     }
 
+    const isMobileDevice =
+      window.innerWidth < 768 ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+    const getCanvasSize = () => ({
+      vw: canvas.clientWidth || document.documentElement.clientWidth || window.innerWidth || 1,
+      vh: canvas.clientHeight || window.innerHeight || 1,
+    });
+
+    const getTargetPixelRatio = () =>
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.25 : 2);
+
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(getTargetPixelRatio());
     renderer.setClearColor(0x000000, 0);
 
     const scene = new THREE.Scene();
@@ -152,10 +164,13 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     pmremGenerator.dispose();
 
     const camera = new THREE.PerspectiveCamera(38, 1, 10, 4500);
+    let lastSyncedW = 0;
+    let lastSyncedH = 0;
 
     const syncCamera = () => {
-      const vw = window.innerWidth || 1;
-      const vh = window.innerHeight || 1;
+      const { vw, vh } = getCanvasSize();
+      lastSyncedW = vw;
+      lastSyncedH = vh;
       const fov = vw < 640 ? 46 : 38;
       camera.fov = fov;
       camera.aspect = vw / vh;
@@ -164,7 +179,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       camera.near = Math.max(20, dist * 0.12);
       camera.far = dist * 4.8;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(getTargetPixelRatio());
       renderer.setSize(vw, vh, false);
     };
     syncCamera();
@@ -225,7 +240,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
 
     const letterNodes: LetterNode[] = chars.map((ch, idx) => {
       const palette = MACARON_LETTER_PALETTES[idx % MACARON_LETTER_PALETTES.length];
-      const geo = createCreativeLetterGeometry(ch);
+      const geo = createCreativeLetterGeometry(ch, { lowPoly: isMobileDevice });
       geometries.push(geo);
 
       const faceMat = new THREE.MeshPhysicalMaterial({
@@ -234,9 +249,9 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
         metalness: palette.faceMetalness,
         clearcoat: palette.faceClearcoat,
         clearcoatRoughness: 0.07,
-        iridescence: palette.faceIridescence,
+        iridescence: isMobileDevice ? 0 : palette.faceIridescence,
         iridescenceIOR: 1.35,
-        sheen: palette.faceMetalness < 0.4 ? 0.34 : 0.08,
+        sheen: isMobileDevice ? 0 : palette.faceMetalness < 0.4 ? 0.34 : 0.08,
         sheenRoughness: 0.42,
         sheenColor: new THREE.Color('#FFF6EC'),
         envMapIntensity: palette.faceMetalness > 0.5 ? 1.85 : 1.38,
@@ -367,8 +382,9 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     };
 
     const handlePointerMove = (e: PointerEvent) => {
-      const vw = window.innerWidth || 1;
-      const vh = window.innerHeight || 1;
+      // Ignore touch drags so mobile vertical scrolling never knocks the 4 footer base letters askew
+      if (e.pointerType === 'touch') return;
+      const { vw, vh } = getCanvasSize();
       const nowP = performance.now();
       const dtP = Math.max(0.008, (nowP - lastPointerTime) / 1000);
 
@@ -439,8 +455,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       if (targetEl?.closest('button, a, input, textarea, [role="dialog"]')) {
         return;
       }
-      const vw = window.innerWidth || 1;
-      const vh = window.innerHeight || 1;
+      const { vw, vh } = getCanvasSize();
       _pointerNdc.set((e.clientX / vw) * 2 - 1, -(e.clientY / vh) * 2 + 1);
       _raycaster.layers.set(1);
       _raycaster.setFromCamera(_pointerNdc, camera);
@@ -483,8 +498,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     const handleResize = () => {
       if (disposed) return;
       syncCamera();
-      const vw = window.innerWidth || 1;
-      const vh = window.innerHeight || 1;
+      const { vw, vh } = getCanvasSize();
       const scrollY = window.scrollY || window.pageYOffset || 0;
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
       const scrollProgress = Math.min(1, Math.max(0, scrollY / maxScroll));
@@ -566,9 +580,12 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     window.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
     window.addEventListener('myuname:night-spotlight', handleNightSpotlight);
     canvas.addEventListener('webglcontextlost', handleContextLost);
     canvas.addEventListener('webglcontextrestored', handleContextRestored);
+
+    let wasCanvasActive = true;
 
     const afterDraw = (cb: () => void) => {
       const gl = renderer.getContext() as WebGL2RenderingContext | null;
@@ -602,8 +619,11 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       const t = now * 0.001;
 
       if (!contextLost) {
-        const vw = window.innerWidth || 1;
-        const vh = window.innerHeight || 1;
+        const { vw, vh } = getCanvasSize();
+        // Auto-resync camera & projection whenever mobile browser chrome expands/collapses canvas height
+        if (Math.abs(vw - lastSyncedW) >= 1 || Math.abs(vh - lastSyncedH) >= 1) {
+          syncCamera();
+        }
         const scrollY = window.scrollY || window.pageYOffset || 0;
         const scrollDelta = scrollY - prevScrollY;
         prevScrollY = scrollY;
@@ -735,12 +755,14 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
             const depthScale = (camera.position.z - slotTarget.worldZ) / camera.position.z;
             const subSteps = Math.max(1, Math.ceil(elapsedSec / 0.025));
             const stepDt = elapsedSec / subSteps;
-            const pointerNudge = {
-              pointerWorldX: pointerWorldX * depthScale,
-              pointerWorldY: pointerWorldY * depthScale,
-              pointerVelX: pointerVelX * depthScale,
-              pointerVelY: pointerVelY * depthScale,
-            };
+            const pointerNudge = isMobileDevice
+              ? undefined
+              : {
+                  pointerWorldX: pointerWorldX * depthScale,
+                  pointerWorldY: pointerWorldY * depthScale,
+                  pointerVelX: pointerVelX * depthScale,
+                  pointerVelY: pointerVelY * depthScale,
+                };
             const wasSettledBefore = node.isSettledOnFloor;
             let landed = false;
             for (let s = 0; s < subSteps; s++) {
@@ -976,7 +998,17 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
           assembledCbRef.current(landedCount);
         }
 
-        renderer.render(scene, camera);
+        const anyLetterVisible = letterNodes.some((node) => node.group.visible);
+        const stageNeedsRender = macaron.root.visible || anyLetterVisible || inFooterMode;
+
+        if (stageNeedsRender) {
+          wasCanvasActive = true;
+          renderer.render(scene, camera);
+        } else if (wasCanvasActive) {
+          // Pause 3D WebGL rendering completely while scrolling Zones 2-5 (0% GPU cost!)
+          wasCanvasActive = false;
+          renderer.clear();
+        }
       }
 
       if (isSoftwareGl) {
@@ -995,6 +1027,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
       window.removeEventListener('myuname:night-spotlight', handleNightSpotlight);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
@@ -1011,7 +1044,7 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
     <canvas
       id="hero-3d-stage-canvas"
       ref={canvasRef}
-      className="fixed inset-0 w-screen h-screen pointer-events-none z-[42] motion-reduce:hidden"
+      className="fixed inset-0 w-full h-full pointer-events-none z-[42] motion-reduce:hidden"
       aria-hidden="true"
     />
   );

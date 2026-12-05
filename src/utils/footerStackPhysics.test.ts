@@ -225,3 +225,24 @@ test('gold-leaf drift caps fall speed gracefully and settles with velvet zero-bo
   assert.equal(node.isSettledOnFloor, true);
 });
 
+test('narrow mobile pedestal scales below 30px without inward clamping and converges zOffset', () => {
+  const narrowVw = 360;
+  const narrowVh = 780;
+  const narrowDist = narrowVh / (2 * Math.tan((46 * Math.PI) / 360));
+  const collector: RectBounds = { left: 16, right: 344, top: 320, bottom: 700, width: 328, height: 380 };
+  const pedestal: RectBounds = { left: 100, right: 260, top: 640, bottom: 676, width: 160, height: 36 };
+
+  const layout = computePedestalLayout(pedestal, collector);
+  assert.ok(layout.cssLetterScale >= 22 && layout.cssLetterScale < 30, `expected compact mobile scale, got ${layout.cssLetterScale}`);
+
+  const baseTargets = STACK_PLATFORM_POSES.slice(0, 4).map((pose) =>
+    computeFooterSlotTarget(pose, layout, narrowVw, narrowVh, narrowDist)
+  );
+  // Converged zOffset on mobile keeps wide-angle perspective uniform
+  assert.ok(baseTargets[0].worldZ < STACK_PLATFORM_POSES[0].zOffset * 0.5);
+  // All 4 base letters stay strictly ordered left-to-right
+  for (let i = 1; i < baseTargets.length; i++) {
+    assert.ok(baseTargets[i].worldX > baseTargets[i - 1].worldX);
+  }
+});
+

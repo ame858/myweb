@@ -489,20 +489,29 @@ function getCreativeGlyphShape(rawChar: string): THREE.Shape {
   }
 }
 
+export interface CreativeLetterGeometryOptions {
+  /** Use lower bevel & curve tessellation on mobile GPUs for smooth 60fps */
+  lowPoly?: boolean;
+}
+
 /**
  * Builds a jewel-beveled sculpted Parisian Patisserie Serif 3D ExtrudeGeometry.
  * Material group 0 = sculpted face (Espresso Glaze / Butter-Cream Porcelain / 24K Gold / Rose Glaze),
  * Material group 1 = brushed Champagne-Gold / Rose-Gold metallic extrusion bevel & rim.
  */
-export function createCreativeLetterGeometry(char: string): THREE.ExtrudeGeometry {
+export function createCreativeLetterGeometry(
+  char: string,
+  options?: CreativeLetterGeometryOptions
+): THREE.ExtrudeGeometry {
   const shape = getCreativeGlyphShape(char);
+  const lowPoly = Boolean(options?.lowPoly);
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: 0.26,
     bevelEnabled: true,
     bevelThickness: 0.082,
     bevelSize: 0.044,
-    bevelSegments: 5,
-    curveSegments: 12,
+    bevelSegments: lowPoly ? 2 : 5,
+    curveSegments: lowPoly ? 6 : 12,
     steps: 1,
   });
 

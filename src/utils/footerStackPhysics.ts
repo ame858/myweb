@@ -132,8 +132,8 @@ export function computePedestalLayout(
   const usableDeckWidth = Math.max(120, pedestalRect.width - capInset * 2);
 
   const scaleByPedestal = usableDeckWidth / BASE_SPAN_UNITS;
-  const scaleByHeight = Math.max(32, collectorRect.height * 0.215);
-  const cssLetterScale = clamp(Math.min(scaleByPedestal, scaleByHeight, 64), 30, 64);
+  const scaleByHeight = Math.max(24, collectorRect.height * 0.215);
+  const cssLetterScale = clamp(Math.min(scaleByPedestal, scaleByHeight, 64), 22, 64);
 
   const pedestalCenterDomX = pedestalRect.left + pedestalRect.width * 0.5;
   // Seat letters cleanly on the top edge of the razor-thin champagne-gold light blade
@@ -168,7 +168,9 @@ export function computeFooterSlotTarget(
   cameraDist: number
 ): FooterLetterSlotTarget {
   const safeDist = Math.max(200, cameraDist);
-  const z = Math.min(pose.zOffset, safeDist * 0.45);
+  // Converge depth scatter on narrow mobile viewports so wide-angle FOV never misaligns the 4 base letters
+  const effectiveZOffset = vw < 640 ? pose.zOffset * 0.42 : pose.zOffset;
+  const z = Math.min(effectiveZOffset, safeDist * 0.45);
   const depthScale = (safeDist - z) / safeDist;
 
   const rawSlotDomX = layout.pedestalCenterDomX + pose.xUnits * layout.cssLetterScale;

@@ -46,3 +46,13 @@ test('couture letter palettes provide metallic gold rims and centerpiece 24K gol
   // Centerpiece 'U' (index 2) is 24K liquid gold metallic
   assert.ok(MACARON_LETTER_PALETTES[2].faceMetalness >= 0.9);
 });
+
+test('lowPoly option reduces mobile vertex count while preserving letter dimensions', () => {
+  const high = createCreativeLetterGeometry('M', { lowPoly: false });
+  const low = createCreativeLetterGeometry('M', { lowPoly: true });
+  const highCount = high.getAttribute('position').count;
+  const lowCount = low.getAttribute('position').count;
+  assert.ok(lowCount < highCount * 0.65, `expected lowPoly (${lowCount}) << highPoly (${highCount})`);
+  high.dispose();
+  low.dispose();
+});

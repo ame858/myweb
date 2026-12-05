@@ -315,41 +315,39 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
           } as React.CSSProperties
         }
       >
-        {/* Overhead Volumetric Gallery Spotlight Beam descending from ceiling onto 3D MYUNAME Pedestal */}
+        {/* Overhead Volumetric Gallery Spotlight Beam descending from ceiling onto 3D MYUNAME Pedestal (zero CSS blur for 60fps mobile GPU) */}
         <div
           ref={coneRef}
-          className="absolute inset-0 will-change-transform"
+          className="absolute inset-0 will-change-[opacity,transform]"
           style={{ opacity: 0, transformOrigin: '50% 0%' }}
         >
-          {/* Wide feathered atmospheric volumetric cone (blur applied on wrapper AFTER clip-path) */}
+          {/* Wide feathered atmospheric volumetric cone using pure multi-stop conic gradient + vertical fade mask */}
           <div
-            className="absolute -top-12 -translate-x-1/2 w-[64vw] min-w-[460px] max-w-[920px] h-[116vh]"
-            style={{ left: 'var(--beam-x, 28.5%)', filter: 'blur(42px)' }}
-          >
-            <div
-              className="w-full h-full"
-              style={{
-                clipPath: 'polygon(44% 0%, 56% 0%, 92% 100%, 8% 100%)',
-                background:
-                  'linear-gradient(180deg, rgba(255, 236, 206, 0.34) 0%, rgba(255, 212, 172, 0.17) 38%, rgba(255, 188, 146, 0.065) 74%, rgba(7, 5, 5, 0) 100%)',
-              }}
-            />
-          </div>
+            className="absolute top-0 -translate-x-1/2 w-[min(150vw,1120px)] h-[108vh]"
+            style={{
+              left: 'var(--beam-x, 28.5%)',
+              background:
+                'conic-gradient(from 0deg at 50% 0%, transparent 142deg, rgba(255, 214, 174, 0.05) 153deg, rgba(255, 228, 194, 0.16) 166deg, rgba(255, 238, 210, 0.28) 180deg, rgba(255, 228, 194, 0.16) 194deg, rgba(255, 214, 174, 0.05) 207deg, transparent 218deg)',
+              maskImage:
+                'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 36%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0) 100%)',
+              WebkitMaskImage:
+                'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 36%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0) 100%)',
+            }}
+          />
 
           {/* Tight soft inner core beam for warm museum theater depth */}
           <div
-            className="absolute -top-8 -translate-x-1/2 w-[36vw] min-w-[280px] max-w-[520px] h-[102vh]"
-            style={{ left: 'var(--beam-x, 28.5%)', filter: 'blur(24px)' }}
-          >
-            <div
-              className="w-full h-full"
-              style={{
-                clipPath: 'polygon(43% 0%, 57% 0%, 85% 100%, 15% 100%)',
-                background:
-                  'linear-gradient(180deg, rgba(255, 246, 226, 0.38) 0%, rgba(255, 222, 184, 0.16) 44%, rgba(255, 194, 152, 0.035) 82%, transparent 100%)',
-              }}
-            />
-          </div>
+            className="absolute top-0 -translate-x-1/2 w-[min(95vw,680px)] h-[98vh]"
+            style={{
+              left: 'var(--beam-x, 28.5%)',
+              background:
+                'conic-gradient(from 0deg at 50% 0%, transparent 161deg, rgba(255, 236, 212, 0.11) 170deg, rgba(255, 248, 230, 0.30) 180deg, rgba(255, 236, 212, 0.11) 190deg, transparent 199deg)',
+              maskImage:
+                'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.52) 44%, rgba(0,0,0,0.10) 80%, rgba(0,0,0,0) 100%)',
+              WebkitMaskImage:
+                'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.52) 44%, rgba(0,0,0,0.10) 80%, rgba(0,0,0,0) 100%)',
+            }}
+          />
 
           {/* Warm illuminated floor pool glow beneath the biscuit plinth + subtle right editorial bounce light */}
           <div
@@ -367,7 +365,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
               left: 'var(--beam-x, 28.5%)',
               background:
                 'linear-gradient(90deg, transparent 0%, rgba(255, 238, 210, 0.92) 50%, transparent 100%)',
-              boxShadow: '0 0 44px 14px rgba(255, 218, 174, 0.46)',
+              boxShadow: '0 0 36px 10px rgba(255, 218, 174, 0.42)',
             }}
           />
         </div>
@@ -497,14 +495,13 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
                       </React.Fragment>
                     ))}
 
-                    {/* Fine specular mirror reflection pool softly blooming beneath the blade */}
+                    {/* Fine specular mirror reflection pool softly blooming beneath the blade (blur-free radial fade) */}
                     <div
                       id="footer-blade-glow"
-                      className="w-[88%] h-9 -mt-[1px] pointer-events-none will-change-transform motion-reduce:!opacity-100"
+                      className="w-[92%] h-10 -mt-[1px] pointer-events-none will-change-transform motion-reduce:!opacity-100"
                       style={{
                         background:
-                          'radial-gradient(ellipse 56% 92% at 50% 0%, rgba(255, 228, 192, 0.26) 0%, rgba(255, 180, 148, 0.09) 46%, rgba(10, 6, 5, 0) 100%)',
-                        filter: 'blur(6px)',
+                          'radial-gradient(ellipse 52% 88% at 50% 0%, rgba(255, 228, 192, 0.24) 0%, rgba(255, 180, 148, 0.08) 44%, rgba(10, 6, 5, 0) 86%)',
                       }}
                     />
                   </div>
