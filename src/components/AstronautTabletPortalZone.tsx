@@ -107,7 +107,6 @@ const MobileOdysseyCardSection: React.FC<{
   const [shouldLoad, setShouldLoad] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isEnded, setIsEnded] = useState<boolean>(false);
-  const [progress01, setProgress01] = useState<number>(0);
   const [actLabel, setActLabel] = useState<string>('CREAM RING LEAP');
   const inViewRef = useRef<boolean>(false);
 
@@ -198,7 +197,6 @@ const MobileOdysseyCardSection: React.FC<{
           ? video.duration
           : ASTRONAUT_DURATION_SEC;
       const t = video.currentTime;
-      setProgress01(Math.max(0, Math.min(1, t / dur)));
       setActLabel(getAstronautActAtTime(t, dur).act.label);
       if (sectionRef.current) {
         sectionRef.current.dataset.videoTime = t.toFixed(2);
@@ -256,94 +254,120 @@ const MobileOdysseyCardSection: React.FC<{
     <section
       id="zone-odyssey"
       ref={sectionRef}
-      data-portal-mode="mobile-card"
+      data-portal-mode="mobile-poster"
       data-portal-progress="0.000"
       data-odyssey-dark="0.000"
       data-video-time="0.00"
-      aria-label="布丁小猫 15 秒一镜到底甜点多世界短片卡片"
-      className="relative z-[18] w-full py-12 sm:py-16 px-4 sm:px-6"
+      aria-label="布丁小猫 15 秒一镜到底无框竖版电影海报"
+      className="relative z-[18] w-full py-12 sm:py-16 px-[4.5vw]"
     >
-      <div className="w-full max-w-[540px] mx-auto rounded-[28px] bg-[#FFF8F3]/96 backdrop-blur-md border border-[#EED8CC] p-5 shadow-[0_24px_56px_-18px_rgba(32,18,14,0.28)] flex flex-col gap-4">
-        {/* Compact Editorial Header */}
-        <div className="flex flex-col gap-2">
-          <span className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#876960]">
-            05 · SWEET ODYSSEY · 15S ONE-TAKE
-          </span>
-          <h2 className="font-headline uppercase leading-[0.94] tracking-[-0.03em] text-[clamp(2.2rem,9.5vw,3.1rem)] text-[#4A342E]">
-            DIVE <span className="italic font-semibold odyssey-outline-glyph">INTO</span>{' '}
-            <span className="italic font-semibold text-[#D86573]">SWEET.</span>
-          </h2>
-        </div>
+      {/* Proposal 5A: Pure Frameless 4:5 Editorial Cinema Poster (zero white box, zero pill buttons, zero progress bar) */}
+      <div
+        ref={cardRef}
+        role="button"
+        tabIndex={0}
+        data-testid="odyssey-tablet-frame"
+        aria-label="轻点全屏有声观看焦糖布丁小猫 15 秒一镜到底短片"
+        onClick={handleOpenFullscreen}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleOpenFullscreen();
+          }
+        }}
+        className="group relative w-full max-w-[520px] mx-auto aspect-[4/5] rounded-[22px] overflow-hidden bg-[#180E0B] shadow-[0_34px_76px_-22px_rgba(20,10,8,0.48)] ring-1 ring-white/15 cursor-pointer active:scale-[0.992] transition-transform duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78]"
+      >
+        <img
+          src={ASTRONAUT_POSTER_SRC}
+          alt="焦糖布丁小猫甜点多世界穿越封面"
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+            isPlaying || isEnded ? 'opacity-0' : 'opacity-100'
+          }`}
+        />
+        <video
+          ref={videoRef}
+          data-testid="odyssey-cinema-video"
+          src={shouldLoad ? ASTRONAUT_VIDEO_SRC : undefined}
+          poster={ASTRONAUT_POSTER_SRC}
+          autoPlay
+          muted
+          playsInline
+          preload={shouldLoad ? 'auto' : 'metadata'}
+          className="w-full h-full object-cover block"
+        />
 
-        {/* Refined Rounded Cinema Card with Generous Cream Margins */}
+        {/* Delicate floating gold-leaf motes for cinema atmosphere */}
         <div
-          ref={cardRef}
-          role="button"
-          tabIndex={0}
-          data-testid="odyssey-tablet-frame"
-          aria-label="轻点全屏观看焦糖布丁小猫 15 秒一镜到底短片"
-          onClick={handleOpenFullscreen}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handleOpenFullscreen();
-            }
-          }}
-          className="relative w-full aspect-video rounded-[22px] overflow-hidden bg-[#261612] border border-[#EED8CC]/90 shadow-[0_24px_54px_-18px_rgba(74,52,46,0.28)] cursor-pointer active:scale-[0.99] transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78]"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden opacity-65"
         >
-          <img
-            src={ASTRONAUT_POSTER_SRC}
-            alt="焦糖布丁小猫甜点多世界穿越封面"
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-              isPlaying || isEnded ? 'opacity-0' : 'opacity-100'
-            }`}
-          />
-          <video
-            ref={videoRef}
-            data-testid="odyssey-cinema-video"
-            src={shouldLoad ? ASTRONAUT_VIDEO_SRC : undefined}
-            poster={ASTRONAUT_POSTER_SRC}
-            autoPlay
-            muted
-            playsInline
-            preload={shouldLoad ? 'auto' : 'metadata'}
-            className="w-full h-full object-cover block"
-          />
-
-          {/* Subtle bottom progress rail inside card */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-white/15"
-          >
-            <div
-              className="h-full bg-[#FFB7B2] transition-[width] duration-150 ease-linear"
-              style={{ width: `${(progress01 * 100).toFixed(1)}%` }}
+          {ODYSSEY_MOTES.slice(0, 8).map((mote, idx) => (
+            <span
+              key={`mobile-mote-${idx}`}
+              className="odyssey-mote"
+              style={
+                {
+                  left: `${mote.leftPct}%`,
+                  top: `${mote.topPct}%`,
+                  width: `${mote.sizePx}px`,
+                  height: `${mote.sizePx}px`,
+                  '--mote-dx': `${mote.dxPx}px`,
+                  '--mote-dur': `${mote.durSec}s`,
+                  '--mote-delay': `${mote.delaySec}s`,
+                  '--mote-peak': `${mote.peakOpacity}`,
+                  background: mote.warmGold
+                    ? 'radial-gradient(circle, rgba(255, 244, 214, 0.94) 0%, rgba(246, 202, 134, 0.5) 55%, transparent 100%)'
+                    : 'radial-gradient(circle, rgba(255, 250, 245, 0.9) 0%, rgba(255, 206, 198, 0.45) 55%, transparent 100%)',
+                } as React.CSSProperties
+              }
             />
-          </div>
+          ))}
         </div>
 
-        {/* Clean Action & Telemetry Row Below Card */}
-        <div className="flex items-center justify-between gap-3 pt-0.5">
-          <span className="font-mono text-[10px] tracking-[0.16em] uppercase text-[#876960] truncate">
-            {isEnded ? 'WAVE FINALE · DONE' : actLabel}
-          </span>
-          <div className="flex items-center gap-2 shrink-0">
+        {/* Soft top & bottom cinema gradient scrims for crisp editorial typography contrast */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-28"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(16, 9, 8, 0.56) 0%, rgba(16, 9, 8, 0) 100%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%]"
+          style={{
+            background:
+              'linear-gradient(0deg, rgba(16, 9, 8, 0.88) 0%, rgba(16, 9, 8, 0.44) 52%, rgba(16, 9, 8, 0) 100%)',
+          }}
+        />
+
+        {/* Whisper-quiet top magazine metadata */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 px-5 pt-5 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] uppercase text-[#FFF6EC]/80">
+          <span>05 · SWEET ODYSSEY</span>
+          <span>15S ONE-TAKE</span>
+        </div>
+
+        {/* Pure frameless bottom editorial title & typographic micro-cue */}
+        <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-6 flex flex-col gap-2.5 text-left">
+          <h2 className="pointer-events-none font-headline uppercase leading-[0.92] tracking-[-0.03em] text-[clamp(2.15rem,9.8vw,2.95rem)] text-[#FFF8F3]">
+            DIVE INTO{' '}
+            <span className="italic font-semibold text-[#FFB7B2]">SWEET.</span>
+          </h2>
+
+          <div className="flex items-center justify-between gap-3 pt-1 border-t border-[#FFF6EC]/18 font-mono text-[10px] tracking-[0.18em] uppercase text-[#F2DDD4]/82">
+            <span className="truncate">
+              {isEnded ? 'TAP FOR SOUND ↗' : `${actLabel} · TAP FOR SOUND ↗`}
+            </span>
             {isEnded && (
               <button
                 type="button"
                 onClick={handleReplay}
-                className="px-3 py-1.5 rounded-full font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#4A342E] bg-[#FFF2E8] border border-[#EED8CC] active:scale-95 transition-transform"
+                className="shrink-0 text-[#FFE2BE] underline underline-offset-4 decoration-[#FFE2BE]/45 cursor-pointer py-0.5"
               >
-                重播 ↺
+                REPLAY ↺
               </button>
             )}
-            <button
-              type="button"
-              onClick={handleOpenFullscreen}
-              className="px-3.5 py-1.5 rounded-full font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#FFF8F3] bg-[#4A342E] active:scale-95 transition-transform"
-            >
-              全屏有声 ↗
-            </button>
           </div>
         </div>
       </div>
