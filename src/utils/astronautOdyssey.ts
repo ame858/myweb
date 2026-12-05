@@ -1,9 +1,9 @@
 export const ASTRONAUT_VIDEO_SRC =
-  '/assets/aistudio/Pudding_kitten_leaping_and_waving_d2e0f5e0_1080p_1b692499.mp4';
+  '/assets/aistudio/Pudding_kitten_leaping_and_waving_d2e0f5e0_1080p_1b692499.mp4?v=hd4';
 
-/** Scrub-optimized twin MP4 (179 I-frames, 0 B-frames, +faststart) for instant 60fps forward/backward scroll seeking */
+/** Scrub-optimized twin MP4 (RIFE 60fps, GOP=10, 0 B-frames, +faststart) for ultra-smooth forward/backward scroll seeking */
 export const ASTRONAUT_SCRUB_VIDEO_SRC =
-  '/assets/aistudio/pudding_kitten_odyssey_scrub.mp4';
+  '/assets/aistudio/pudding_kitten_odyssey_scrub.mp4?v=hd4';
 
 /** Instant first-paint poster frame from t=0.35s (pudding kitten poised on giant strawberry macaron) */
 export const ASTRONAUT_POSTER_SRC =
