@@ -16,18 +16,29 @@ export interface GravityGlyphTransform {
   opacity: number;
 }
 
+export interface PortalApproachRevealState {
+  /** Smooth arrival progress [0..1] as #zone-odyssey glides into view from Zone 4 */
+  approach01: number;
+  frameTranslateYPx: number;
+  frameScale: number;
+  frameOpacity: number;
+  wordsTranslateYPx: number;
+  wordsOpacity: number;
+  ribbonBaseDraw01: number;
+}
+
 export interface TabletPortalFrameState {
   /** Normalized sticky scroll progress [0..1] across #zone-odyssey */
   progress01: number;
-  /** Zoom morph progress [0 = resting tablet in left column, 1 = edge-to-edge full screen] */
+  /** Zoom morph progress [0 = resting frameless window in left column, 1 = edge-to-edge full screen] */
   zoomT: number;
-  /** GPU compositor transform values for the tablet frame container */
+  /** GPU compositor transform values for the cinema frame container */
   translateXPx: number;
   translateYPx: number;
   scale: number;
-  /** Tablet bezel visibility (fades softly as bezel clears viewport edges) */
+  /** Soft resting drop-shadow visibility (fades softly as window expands full-bleed) */
   bezelOpacity: number;
-  /** Inner screen border radius (px) morphing smoothly from rounded tablet to full-bleed 0px */
+  /** Inner screen border radius (px) morphing smoothly from rounded window to full-bleed 0px */
   screenRadiusPx: number;
   /** Normalized gravity scatter progress [0..1] driving per-letter weightless dispersion */
   editorialScatterT: number;
@@ -38,35 +49,40 @@ export interface TabletPortalFrameState {
   /** Background sweeping ribbon draw progress [0..1] and opacity [0..1] */
   ribbonDraw01: number;
   ribbonOpacity: number;
-  /** Target timestamp (seconds) in the 15s astronaut film mapped to scroll progress */
+  /** Target timestamp (seconds) in the 15s Pudding Kitten film mapped to scroll progress */
   videoTimeSec: number;
-  /** Nocturnal dissolve darkness [0..1] handing off seamlessly into Zone 5 dark spotlight footer */
+  /** Nocturnal dissolve darkness [0..1] synced with the film's golden-curtain -> pitch-black spotlight cut */
   nocturnalDarkness01: number;
-  /** Cinema frame opacity during final fade into #footer-blackout-veil (astronaut breaks out in front) */
+  /** Cinema frame opacity during final silky cross-dissolve into #footer-blackout-veil */
   videoOpacity: number;
   /** Subtle pull-back scale factor during nocturnal exit [0.94..1] */
   exitScale: number;
+  /** Soft edge-feathering dark radial vignette [0..1] during nocturnal exit so zero rectangular border ever appears */
+  exitVignetteOpacity: number;
 }
 
 export const TABLET_PORTAL_CONFIG = {
-  /** Progress window where gravity letters disperse and tablet zooms to full-bleed */
-  zoomStart: 0.11,
-  zoomEnd: 0.35,
-  /** Video timestamp at rest (p = 0) so the floating astronaut is immediately poised */
-  restVideoTimeSec: 0.25,
-  /** Video timestamp right as the tablet hits 100% full-screen (visor dive entry!) */
-  visorDiveTimeSec: 3.85,
-  /** Video timestamp at end of 1st-person Macaron realm flight */
-  povExitTimeSec: 11.4,
-  /** Video timestamp at end of 3rd-person greeting wave (matches wave_149 cutout pose!) */
-  waveEndTimeSec: 14.94,
-  /** Progress checkpoints aligned with the 3 dramatic acts */
-  povStartProgress: 0.35,
-  waveStartProgress: 0.72,
-  waveEndProgress: 0.87,
-  /** Final nocturnal dissolve handoff window into Zone 5 dark footer */
-  nocturnalStart: 0.87,
-  nocturnalEnd: 0.985,
+  /** Progress window where gravity letters disperse and frameless window zooms to full-bleed */
+  zoomStart: 0.08,
+  zoomEnd: 0.29,
+  /** Video timestamp at rest (p = 0): caramel pudding kitten poised on giant strawberry macaron */
+  restVideoTimeSec: 0.35,
+  /** Video timestamp right as the window hits 100% full-screen (bursting straight through the whipped-cream ring!) */
+  visorDiveTimeSec: 2.85,
+  /** Video timestamp right at the golden light curtain burst into the nocturnal spotlight room */
+  povExitTimeSec: 11.45,
+  /** Video timestamp at end of the nocturnal spotlight paw-wave finale */
+  waveEndTimeSec: 14.86,
+  /** Progress checkpoints aligned with the Pudding Kitten's exact dramatic cuts */
+  povStartProgress: 0.29,
+  waveStartProgress: 0.77,
+  waveEndProgress: 0.90,
+  /** Nocturnal veil syncs UNDER the dark spotlight video right as the golden curtain bursts into pitch black (t ~ 11.6s) */
+  nocturnalStart: 0.78,
+  nocturnalEnd: 0.855,
+  /** Final cross-dissolve of the waving spotlight video into Zone 6's identical dark spotlight gallery */
+  videoFadeStart: 0.905,
+  videoFadeEnd: 0.992,
   /** Exponential damping rate for silky scroll-scrubbing */
   scrubDampLambda: 13.5,
 } as const;
@@ -161,6 +177,44 @@ export function computeGravityGlyphTransform(
 }
 
 /**
+ * Compute smooth Zone 4 -> Zone 5 approach entrance reveal as #zone-odyssey enters the viewport.
+ * At sectionTopPx <= 0 (sticky stage engaged), every property settles cleanly at exact identity.
+ */
+export function computePortalApproachReveal(
+  sectionTopPx: number,
+  viewportHeightPx: number
+): PortalApproachRevealState {
+  const vh = Math.max(320, Number.isFinite(viewportHeightPx) ? viewportHeightPx : 900);
+  const top = Number.isFinite(sectionTopPx) ? sectionTopPx : 0;
+
+  if (top <= 0) {
+    return {
+      approach01: 1,
+      frameTranslateYPx: 0,
+      frameScale: 1,
+      frameOpacity: 1,
+      wordsTranslateYPx: 0,
+      wordsOpacity: 1,
+      ribbonBaseDraw01: 0.86,
+    };
+  }
+
+  const raw = 1 - smoothstep(vh * 0.08, vh * 0.95, top);
+  const eased = 1 - Math.pow(1 - raw, 2.4);
+  const wordsEased = 1 - smoothstep(vh * 0.05, vh * 0.84, top);
+
+  return {
+    approach01: Number(eased.toFixed(4)),
+    frameTranslateYPx: Number(((1 - eased) * 28).toFixed(2)),
+    frameScale: Number((0.955 + 0.045 * eased).toFixed(4)),
+    frameOpacity: Number(clamp01(0.18 + 0.82 * eased).toFixed(4)),
+    wordsTranslateYPx: Number(((1 - wordsEased) * 20).toFixed(2)),
+    wordsOpacity: Number(clamp01(0.12 + 0.88 * wordsEased).toFixed(4)),
+    ribbonBaseDraw01: Number((0.24 + 0.62 * eased).toFixed(4)),
+  };
+}
+
+/**
  * Compute normalized sticky progress [0..1] from section bounding metrics.
  */
 export function computeTabletPortalProgress(
@@ -175,12 +229,12 @@ export function computeTabletPortalProgress(
 }
 
 /**
- * Piecewise-smooth scroll progress -> 15s video timestamp mapping synchronized with tablet push-in:
- * - 0.00 -> 0.11: gentle opening drift (0.25s -> 0.85s) while viewing resting tablet + gravity words
- * - 0.11 -> 0.35: accelerated push toward visor (0.85s -> 3.85s) synchronized with tablet full-screen zoom
- * - 0.35 -> 0.72: steady 1st-person flight through Macaron universe (3.85s -> 11.40s)
- * - 0.72 -> 0.87: 3rd-person pull-back & astronaut greeting wave (11.40s -> 14.94s)
- * - 0.87 -> 1.00: hold final waving frame (14.94s) while cutout breaks out & background dissolves dark
+ * Piecewise-smooth scroll progress -> 15s Pudding Kitten Multiverse timestamp mapping:
+ * - 0.00 -> 0.08: playful poised anticipation on strawberry macaron (0.35s -> 0.90s)
+ * - 0.08 -> 0.29: leap & front-flip straight through the whipped-cream ring (0.90s -> 2.85s) synced with full-screen zoom
+ * - 0.29 -> 0.77: barrel-roll through Parisian travertine arches, milk-wave surf, and golden light curtain leap (2.85s -> 11.45s)
+ * - 0.77 -> 0.90: nocturnal backflip in 24K gold-leaf spotlight & friendly paw wave (11.45s -> 14.86s)
+ * - 0.90 -> 1.00: hold final waving frame while cross-dissolving seamlessly into Zone 6 dark spotlight gallery
  */
 export function mapPortalProgressToVideoTime(
   progress01: number,
@@ -194,10 +248,10 @@ export function mapPortalProgressToVideoTime(
   let baseSec: number;
   if (p <= cfg.zoomStart) {
     const t = p / cfg.zoomStart;
-    baseSec = lerp(cfg.restVideoTimeSec, 0.85, t);
+    baseSec = lerp(cfg.restVideoTimeSec, 0.90, t);
   } else if (p <= cfg.povStartProgress) {
     const t = (p - cfg.zoomStart) / (cfg.povStartProgress - cfg.zoomStart);
-    baseSec = lerp(0.85, cfg.visorDiveTimeSec, t);
+    baseSec = lerp(0.90, cfg.visorDiveTimeSec, t);
   } else if (p <= cfg.waveStartProgress) {
     const t = (p - cfg.povStartProgress) / (cfg.waveStartProgress - cfg.povStartProgress);
     baseSec = lerp(cfg.visorDiveTimeSec, cfg.povExitTimeSec, t);
@@ -222,12 +276,12 @@ export function mapVideoTimeToPortalProgress(
   const normSec = (Math.max(0, Math.min(dur, targetTimeSec)) / dur) * ASTRONAUT_DURATION_SEC;
   const cfg = TABLET_PORTAL_CONFIG;
 
-  if (normSec <= 0.85) {
-    const t = clamp01((normSec - cfg.restVideoTimeSec) / Math.max(0.01, 0.85 - cfg.restVideoTimeSec));
+  if (normSec <= 0.90) {
+    const t = clamp01((normSec - cfg.restVideoTimeSec) / Math.max(0.01, 0.90 - cfg.restVideoTimeSec));
     return lerp(0, cfg.zoomStart, t);
   }
   if (normSec <= cfg.visorDiveTimeSec) {
-    const t = clamp01((normSec - 0.85) / (cfg.visorDiveTimeSec - 0.85));
+    const t = clamp01((normSec - 0.90) / (cfg.visorDiveTimeSec - 0.90));
     return lerp(cfg.zoomStart, cfg.povStartProgress, t);
   }
   if (normSec <= cfg.povExitTimeSec) {
@@ -270,29 +324,31 @@ export function evaluateTabletPortalState(
   const coverScale = Math.max(vw / rectW, vh / rectH) * 1.018;
   const baseScale = lerp(1, coverScale, scaleT);
 
-  // Subtle spatial retreat of background world as the astronaut breaks free in foreground
-  const exitT = smoothstep(cfg.nocturnalStart, 1.0, p);
-  const exitScale = 1 - exitT * 0.075;
+  // Silky upward float & gentle pull-back ONLY during the final nocturnal cross-dissolve into Zone 6
+  const exitT = smoothstep(cfg.videoFadeStart, 1.0, p);
+  const exitScale = 1 - exitT * 0.055;
 
   const translateXPx = (vw * 0.5 - restCx) * centerT;
-  const translateYPx = (vh * 0.5 - restCy) * centerT - exitT * 18;
+  const translateYPx = (vh * 0.5 - restCy) * centerT - exitT * 32;
   const scale = baseScale * exitScale;
 
-  const bezelOpacity = 1 - smoothstep(0.26, 0.35, p);
-  const screenRadiusPx = lerp(20, 0, smoothstep(0.24, 0.35, p));
+  const bezelOpacity = 1 - smoothstep(0.21, 0.29, p);
+  const screenRadiusPx = lerp(20, 0, smoothstep(0.19, 0.29, p));
 
-  const editorialScatterT = smoothstep(0.06, 0.27, p);
-  const editorialOpacity = 1 - smoothstep(0.18, 0.29, p);
+  const editorialScatterT = smoothstep(0.05, 0.24, p);
+  const editorialOpacity = 1 - smoothstep(0.15, 0.25, p);
   const editorialTranslateYPx = -editorialScatterT * 42;
 
-  const ribbonDraw01 = clamp01(0.86 + p * 1.1);
-  const ribbonOpacity = (1 - smoothstep(0.14, 0.30, p)) * 0.94;
+  const ribbonDraw01 = clamp01(0.86 + p * 1.25);
+  const ribbonOpacity = (1 - smoothstep(0.11, 0.26, p)) * 0.94;
 
   const videoTimeSec = mapPortalProgressToVideoTime(p, durationSec);
 
+  // Sync #footer-blackout-veil underneath the already-dark spotlight video (p = 0.78 -> 0.855)
   const nocturnalDarkness01 = smoothstep(cfg.nocturnalStart, cfg.nocturnalEnd, p);
-  // Video sky fades out slightly earlier (0.885 -> 0.975) so the glowing cutout astronaut dramatically stands out against rising darkness
-  const videoOpacity = 1 - smoothstep(0.885, 0.975, p);
+  // After holding the kitten's spotlight wave, cross-dissolve seamlessly into the matching dark gallery spotlight
+  const videoOpacity = 1 - smoothstep(cfg.videoFadeStart, cfg.videoFadeEnd, p);
+  const exitVignetteOpacity = smoothstep(cfg.videoFadeStart - 0.025, cfg.videoFadeEnd - 0.02, p);
 
   return {
     progress01: p,
@@ -311,6 +367,7 @@ export function evaluateTabletPortalState(
     nocturnalDarkness01: Number(nocturnalDarkness01.toFixed(4)),
     videoOpacity: Number(videoOpacity.toFixed(4)),
     exitScale: Number(exitScale.toFixed(4)),
+    exitVignetteOpacity: Number(exitVignetteOpacity.toFixed(4)),
   };
 }
 

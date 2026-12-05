@@ -1,15 +1,15 @@
 export const ASTRONAUT_VIDEO_SRC =
-  '/assets/aistudio/Miniature_astronaut_navigating_m__ffa6f1e7_2c109dfa.mp4';
+  '/assets/aistudio/Pudding_kitten_leaping_and_waving_d2e0f5e0_1080p_1b692499.mp4';
 
-/** Scrub-optimized twin MP4 (180 I-frames, 0 B-frames, +faststart) for instant 60fps forward/backward scroll seeking */
+/** Scrub-optimized twin MP4 (179 I-frames, 0 B-frames, +faststart) for instant 60fps forward/backward scroll seeking */
 export const ASTRONAUT_SCRUB_VIDEO_SRC =
-  '/assets/aistudio/astronaut_odyssey_scrub.mp4';
+  '/assets/aistudio/pudding_kitten_odyssey_scrub.mp4';
 
-/** Instant first-paint poster frame from t=0.25s */
+/** Instant first-paint poster frame from t=0.35s (pudding kitten poised on giant strawberry macaron) */
 export const ASTRONAUT_POSTER_SRC =
-  '/assets/aistudio/astronaut_odyssey_poster.jpg';
+  '/assets/aistudio/pudding_kitten_odyssey_poster.jpg';
 
-export const ASTRONAUT_DURATION_SEC = 15.0;
+export const ASTRONAUT_DURATION_SEC = 14.92;
 
 export interface AstronautAct {
   readonly id: 'approach' | 'pov' | 'greeting';
@@ -31,10 +31,10 @@ export const ASTRONAUT_ACTS: readonly AstronautAct[] = [
     index: 0,
     code: '01',
     povTag: '3RD PERSON',
-    label: 'ORBITAL APPROACH',
-    shortTab: '01 · 3RD',
+    label: 'CREAM RING LEAP',
+    shortTab: '01 · LEAP',
     startSec: 0,
-    endSec: 3.7,
+    endSec: 2.85,
     auraPrimary: 'rgba(255, 198, 178, 0.34)',
     auraSecondary: 'rgba(246, 224, 192, 0.28)',
     povDepthBoost: 1.0,
@@ -43,27 +43,27 @@ export const ASTRONAUT_ACTS: readonly AstronautAct[] = [
     id: 'pov',
     index: 1,
     code: '02',
-    povTag: '1ST PERSON POV',
-    label: 'MACARON REALM',
-    shortTab: '02 · 1ST POV',
-    startSec: 3.7,
-    endSec: 11.4,
+    povTag: '3RD PERSON MULTIVERSE',
+    label: 'CARAMEL & MILK REALM',
+    shortTab: '02 · TUMBLE',
+    startSec: 2.85,
+    endSec: 11.45,
     auraPrimary: 'rgba(242, 138, 152, 0.32)',
     auraSecondary: 'rgba(182, 214, 172, 0.28)',
-    povDepthBoost: 1.45,
+    povDepthBoost: 1.38,
   },
   {
     id: 'greeting',
     index: 2,
     code: '03',
-    povTag: '3RD PERSON',
-    label: 'SWEET GREETING',
+    povTag: 'NOCTURNAL SPOTLIGHT',
+    label: 'GOLD LEAF WAVE',
     shortTab: '03 · WAVE',
-    startSec: 11.4,
+    startSec: 11.45,
     endSec: ASTRONAUT_DURATION_SEC,
     auraPrimary: 'rgba(244, 212, 160, 0.36)',
     auraSecondary: 'rgba(255, 184, 192, 0.28)',
-    povDepthBoost: 1.08,
+    povDepthBoost: 1.05,
   },
 ] as const;
 

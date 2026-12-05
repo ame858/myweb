@@ -30,9 +30,9 @@ const PREHEAT_STORAGE_KEY = 'myuname_vitrine_preheat_v1';
 const KINETIC_INTRO_WORK: WorkItem = {
   index: '00',
   kicker: 'FEATURED ODYSSEY · 00',
-  discipline: 'Lusion 3D POV / Film',
-  title: 'MACARON ODYSSEY',
-  subtitleCn: '15 秒太空人一镜到底马卡龙宇宙短片',
+  discipline: 'Lusion 3D Multiverse / Film',
+  title: 'PUDDING KITTEN ODYSSEY',
+  subtitleCn: '15 秒焦糖布丁小猫一镜到底甜点多世界穿越',
   motion: 'a',
   cursorLabel: 'PLAY',
   headerBgClass: 'bg-[#F5E0D0]',
@@ -43,12 +43,12 @@ const KINETIC_INTRO_WORK: WorkItem = {
   kind: 'cinema-film',
   videoSrc: ASTRONAUT_VIDEO_SRC,
   bgHex: '#F3DFD0',
-  imageAlt: '微型宇航员从第三视角进入头盔第一人称穿越马卡龙宇宙再挥手致意的 15 秒短片',
+  imageAlt: '焦糖布丁小猫从草莓马卡龙起跳翻滚穿越奶油云环、法式洞石焦糖长廊、北海道牛乳浪涌并定格暗黑金箔聚光灯的 15 秒一镜到底短片',
   year: '2026',
-  role: '15s One-Take · 3rd → 1st → 3rd POV',
-  stack: ['15s One-Take CGI', 'Three.js VideoTexture 3D Peel', 'Magnetic POV Tilt', 'Stereo Soundtrack'],
+  role: '15s One-Take · Full 3rd-Person Tumbling Multiverse',
+  stack: ['15s One-Take CGI', 'Scroll-Driven Portal Zoom', 'Nocturnal Spotlight Handoff', 'Stereo Soundtrack'],
   summary:
-    '一段 15 秒一镜到底的马卡龙宇宙漂浮之旅：从第二屏左下小窗以 3D 立体弧面翻展至第三屏 94vw 超大银幕，经历第三视角逼近头盔、第一人称穿行甜点洞石与金箔云海、再拉回第三视角向观众挥手致意。',
+    '一段 15 秒全程第三人称一镜到底的甜点多世界翻滚穿越：焦糖布丁小猫从草莓马卡龙起跳冲破奶油云环，连续侧翻穿梭法式洞石与焦糖碎晶，踏浪北海道牛乳布丁与抹茶草莓丝绸，最后后空翻冲破金箔光幕，在暗黑暖金聚光灯下挥爪致意。',
 };
 
 export default function App() {

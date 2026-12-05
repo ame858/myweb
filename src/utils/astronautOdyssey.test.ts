@@ -34,8 +34,8 @@ test('getAstronautActAtTime maps 3rd-person -> 1st-person POV -> 3rd-person wave
 
 test('normalizeOdysseyTime wraps negative, boundary, and non-finite inputs safely', () => {
   assert.equal(normalizeOdysseyTime(0), 0);
-  assert.equal(normalizeOdysseyTime(15), 0);
-  assert.ok(Math.abs(normalizeOdysseyTime(-1.5) - 13.5) < 1e-6);
+  assert.equal(normalizeOdysseyTime(ASTRONAUT_DURATION_SEC), 0);
+  assert.ok(Math.abs(normalizeOdysseyTime(-1.5) - (ASTRONAUT_DURATION_SEC - 1.5)) < 1e-6);
   assert.equal(normalizeOdysseyTime(Number.NaN), 0);
 });
 

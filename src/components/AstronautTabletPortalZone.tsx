@@ -9,6 +9,7 @@ import {
 import {
   TabletRestRect,
   computeGravityGlyphTransform,
+  computePortalApproachReveal,
   computeTabletPortalProgress,
   evaluateTabletPortalState,
   stepSmoothedScrubTime,
@@ -46,13 +47,14 @@ export const AstronautTabletPortalZone: React.FC = () => {
   const ribbonWrapRef = useRef<HTMLDivElement | null>(null);
   const ribbonPathRef = useRef<SVGPathElement | null>(null);
   const ribbonHighlightPathRef = useRef<SVGPathElement | null>(null);
+  const exitVignetteRef = useRef<HTMLDivElement | null>(null);
 
   const [isVideoReady, setIsVideoReady] = useState<boolean>(false);
   const [isReducedMotion, setIsReducedMotion] = useState<boolean>(false);
 
   const restRectRef = useRef<TabletRestRect>(DEFAULT_REST_RECT);
   const durationRef = useRef<number>(ASTRONAUT_DURATION_SEC);
-  const smoothedTimeRef = useRef<number>(0.25);
+  const smoothedTimeRef = useRef<number>(0.35);
   const lastAppliedSeekRef = useRef<number>(-1);
   const pendingSeekRef = useRef<number | null>(null);
 
@@ -213,6 +215,7 @@ export const AstronautTabletPortalZone: React.FC = () => {
       const vh = window.innerHeight || 900;
 
       const nearViewport = rect.bottom > -vh * 0.8 && rect.top < vh * 2.2;
+      const approach = computePortalApproachReveal(rect.top, vh);
       const progress = computeTabletPortalProgress(rect.top, secEl.offsetHeight, vh);
       const state = evaluateTabletPortalState(
         progress,
@@ -222,55 +225,66 @@ export const AstronautTabletPortalZone: React.FC = () => {
         durationRef.current
       );
 
-      // Expose live portal telemetry for AstronautBreakoutStage & FooterCollectorZone
+      // Expose live portal telemetry for FooterCollectorZone dark spotlight handoff
       secEl.dataset.portalProgress = progress.toFixed(3);
       secEl.dataset.odysseyDark = state.nocturnalDarkness01.toFixed(3);
       secEl.dataset.zoomT = state.zoomT.toFixed(3);
 
       if (nearViewport) {
-        // 1. GPU-only transform on Frameless Cinema Portal Window
+        // 1. GPU-only transform on Frameless Cinema Portal Window (merges Zone 4 approach + full-bleed dive + nocturnal exit)
+        const combinedY = state.translateYPx + approach.frameTranslateYPx;
+        const combinedScale = state.scale * approach.frameScale;
+        const combinedOpacity = state.videoOpacity * approach.frameOpacity;
         if (tabletTransformRef.current) {
-          tabletTransformRef.current.style.transform = `translate3d(${state.translateXPx}px, ${state.translateYPx}px, 0) scale(${state.scale})`;
-          tabletTransformRef.current.style.opacity = state.videoOpacity.toFixed(4);
+          tabletTransformRef.current.style.transform = `translate3d(${state.translateXPx}px, ${combinedY.toFixed(2)}px, 0) scale(${combinedScale.toFixed(4)})`;
+          tabletTransformRef.current.style.opacity = combinedOpacity.toFixed(4);
         }
 
         if (screenClipRef.current) {
           screenClipRef.current.style.borderRadius = `${state.screenRadiusPx}px`;
           screenClipRef.current.style.boxShadow =
             state.bezelOpacity > 0.02
-              ? `0 30px 68px -18px rgba(74, 52, 46, ${(0.28 * state.bezelOpacity).toFixed(3)})`
+              ? `0 30px 68px -18px rgba(74, 52, 46, ${(0.28 * state.bezelOpacity * approach.approach01).toFixed(3)})`
               : 'none';
         }
 
-        // 2. Direction 1: Per-Glyph Zero-Gravity Dispersion as tablet pulls toward viewer
+        if (exitVignetteRef.current) {
+          exitVignetteRef.current.style.opacity = state.exitVignetteOpacity.toFixed(4);
+        }
+
+        // 2. Per-Glyph Zero-Gravity Dispersion + silky Zone 4 approach glide
         const tSec = now * 0.001;
+        const totalEditorialOpacity = state.editorialOpacity * approach.wordsOpacity;
         if (editorialRef.current) {
           editorialRef.current.style.visibility =
-            state.editorialOpacity > 0.005 ? 'visible' : 'hidden';
+            totalEditorialOpacity > 0.005 ? 'visible' : 'hidden';
         }
         glyphRefs.current.forEach((glyphEl, idx) => {
           if (!glyphEl) return;
           const g = computeGravityGlyphTransform(idx, state.editorialScatterT, tSec);
-          glyphEl.style.transform = `translate3d(${g.txPx}px, ${g.tyPx}px, 0) rotate(${g.rotDeg}deg) scale(${g.scale})`;
-          glyphEl.style.opacity = (g.opacity * state.editorialOpacity).toFixed(4);
+          const ty = g.tyPx + approach.wordsTranslateYPx;
+          glyphEl.style.transform = `translate3d(${g.txPx}px, ${ty.toFixed(2)}px, 0) rotate(${g.rotDeg}deg) scale(${g.scale})`;
+          glyphEl.style.opacity = (g.opacity * totalEditorialOpacity).toFixed(4);
           glyphEl.style.filter = g.blurPx > 0.12 ? `blur(${g.blurPx}px)` : 'none';
         });
 
-        // 3. Sweeping Sculpted Patisserie Silk Ribbon
+        // 3. Sweeping Sculpted Patisserie Silk Ribbon (draws gracefully during Zone 4 approach, then exits on dive)
+        const effectiveRibbonDraw =
+          progress > 0 ? state.ribbonDraw01 : approach.ribbonBaseDraw01;
         if (ribbonWrapRef.current) {
-          ribbonWrapRef.current.style.opacity = state.ribbonOpacity.toFixed(4);
+          ribbonWrapRef.current.style.opacity = (state.ribbonOpacity * approach.frameOpacity).toFixed(4);
           ribbonWrapRef.current.style.transform = `translate3d(0, ${(-progress * 90).toFixed(1)}px, 0)`;
         }
         if (ribbonPathRef.current) {
-          const offset = mainRibbonLen * (1 - state.ribbonDraw01);
+          const offset = mainRibbonLen * (1 - effectiveRibbonDraw);
           ribbonPathRef.current.style.strokeDashoffset = `${offset.toFixed(1)}`;
         }
         if (ribbonHighlightPathRef.current) {
-          const offset = hiRibbonLen * (1 - state.ribbonDraw01);
+          const offset = hiRibbonLen * (1 - effectiveRibbonDraw);
           ribbonHighlightPathRef.current.style.strokeDashoffset = `${offset.toFixed(1)}`;
         }
 
-        // 4. Pure Scroll-Scrubbed 15s Astronaut Video (zero HUD, zero playback bar)
+        // 4. Pure Scroll-Scrubbed 15s Caramel Pudding Kitten Multiverse Video (zero HUD, zero playback bar)
         const video = videoRef.current;
         smoothedTimeRef.current = stepSmoothedScrubTime(
           smoothedTimeRef.current,
@@ -290,7 +304,7 @@ export const AstronautTabletPortalZone: React.FC = () => {
         secEl.dataset.videoTime = displayTimeSec.toFixed(2);
         secEl.dataset.actId = actState.act.id;
 
-        // 5. Subtle spatial mouse parallax inside full-screen immersion (disabled near 0.84+ so breakout astronaut locks 1:1!)
+        // 5. Subtle spatial mouse parallax inside full-screen immersion (calms cleanly during nocturnal spotlight finale)
         const pTarget = pointerTargetRef.current;
         const pSmooth = pointerSmoothRef.current;
         const pAlpha = 1 - Math.exp(-7.5 * dt);
@@ -342,10 +356,10 @@ export const AstronautTabletPortalZone: React.FC = () => {
       data-portal-progress="0.000"
       data-odyssey-dark="0.000"
       data-zoom-t="0.000"
-      data-video-time="0.25"
+      data-video-time="0.35"
       data-act-id="approach"
-      aria-label="沉浸式平板入镜与 15 秒马卡龙太空人漫游"
-      className="relative z-[18] w-full min-h-[320vh] md:min-h-[410vh] motion-reduce:min-h-screen"
+      aria-label="沉浸式无框视窗入镜与 15 秒焦糖布丁小猫甜点多世界穿越"
+      className="relative z-[18] w-full min-h-[340vh] md:min-h-[430vh] motion-reduce:min-h-screen"
     >
       <div
         ref={stageRef}
@@ -429,7 +443,7 @@ export const AstronautTabletPortalZone: React.FC = () => {
                   >
                     <img
                       src={ASTRONAUT_POSTER_SRC}
-                      alt="微型宇航员悬浮于马卡龙云海之间"
+                      alt="焦糖布丁小猫站在巨型草莓马卡龙上跃入奶油云环的甜点多世界穿越"
                       className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
                         isVideoReady ? 'opacity-0' : 'opacity-100'
                       }`}
@@ -446,6 +460,17 @@ export const AstronautTabletPortalZone: React.FC = () => {
                       className="absolute inset-0 w-full h-full object-cover"
                     />
                   </div>
+                  {/* Soft nocturnal radial vignette feathering edges during final dissolve into Zone 6 dark spotlight */}
+                  <div
+                    ref={exitVignetteRef}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      opacity: 0,
+                      background:
+                        'radial-gradient(ellipse 64% 66% at 50% 50%, rgba(7,5,5,0) 26%, rgba(7,5,5,0.68) 72%, rgba(7,5,5,0.98) 100%)',
+                    }}
+                  />
                 </div>
               </div>
             </div>

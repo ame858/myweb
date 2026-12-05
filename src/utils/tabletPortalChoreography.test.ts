@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   TABLET_PORTAL_CONFIG,
   computeGravityGlyphTransform,
+  computePortalApproachReveal,
   computeTabletPortalProgress,
   evaluateTabletPortalState,
   mapPortalProgressToVideoTime,
@@ -16,6 +17,25 @@ const DESKTOP_RECT = {
   width: 640,
   height: 360,
 };
+
+test('computePortalApproachReveal eases smoothly from below viewport to exact identity when docked', () => {
+  const below = computePortalApproachReveal(900, 900);
+  assert.equal(below.approach01, 0);
+  assert.ok(below.frameTranslateYPx > 20);
+  assert.ok(below.frameScale < 1);
+
+  const mid = computePortalApproachReveal(450, 900);
+  assert.ok(mid.approach01 > 0.2 && mid.approach01 < 0.95);
+  assert.ok(mid.ribbonBaseDraw01 > below.ribbonBaseDraw01);
+
+  const docked = computePortalApproachReveal(0, 900);
+  assert.equal(docked.approach01, 1);
+  assert.equal(docked.frameTranslateYPx, 0);
+  assert.equal(docked.frameScale, 1);
+  assert.equal(docked.frameOpacity, 1);
+  assert.equal(docked.wordsTranslateYPx, 0);
+  assert.equal(docked.wordsOpacity, 1);
+});
 
 test('computeTabletPortalProgress clamps cleanly from section top to sticky bottom', () => {
   const vh = 900;
@@ -37,10 +57,11 @@ test('evaluateTabletPortalState rests cleanly at identity in left column at p = 
   assert.equal(rest.editorialOpacity, 1);
   assert.equal(rest.bezelOpacity, 1);
   assert.equal(rest.nocturnalDarkness01, 0);
+  assert.equal(rest.exitVignetteOpacity, 0);
   assert.equal(rest.videoTimeSec, TABLET_PORTAL_CONFIG.restVideoTimeSec);
 });
 
-test('evaluateTabletPortalState zooms tablet to full-bleed center right as visor dive begins', () => {
+test('evaluateTabletPortalState zooms frameless portal to full-bleed right as kitten dives through cream ring', () => {
   const zoomed = evaluateTabletPortalState(
     TABLET_PORTAL_CONFIG.zoomEnd,
     DESKTOP_RECT,
@@ -66,7 +87,6 @@ test('computeGravityGlyphTransform rests cleanly at scatter=0 and scatters glyph
 
   const mid0 = computeGravityGlyphTransform(0, 0.55, 0);
   const mid3 = computeGravityGlyphTransform(3, 0.55, 0);
-  // Glyph 0 drifts left, glyph 3 drifts right at different angles/scales
   assert.ok(mid0.txPx < -30);
   assert.ok(mid3.txPx > 30);
   assert.notEqual(mid0.rotDeg, mid3.rotDeg);
@@ -84,7 +104,7 @@ test('mapPortalProgressToVideoTime increases monotonically and round-trips with 
     prev = t;
   }
 
-  for (const sampleSec of [0.5, 3.85, 7.6, 11.4, 14.5]) {
+  for (const sampleSec of [0.55, 2.85, 7.2, 11.45, 14.4]) {
     const p = mapVideoTimeToPortalProgress(sampleSec);
     const roundTrip = mapPortalProgressToVideoTime(p);
     assert.ok(
@@ -94,11 +114,18 @@ test('mapPortalProgressToVideoTime increases monotonically and round-trips with 
   }
 });
 
-test('evaluateTabletPortalState dissolves video cleanly to nocturnal darkness = 1 at end', () => {
+test('evaluateTabletPortalState syncs nocturnal darkness underneath spotlight finale before cross-dissolving to Zone 6', () => {
+  // At p = 0.87 (kitten waving in pitch-black gold spotlight), backdrop is already 100% dark while video stays crisp
+  const finaleHold = evaluateTabletPortalState(0.87, DESKTOP_RECT, 1440, 900);
+  assert.equal(finaleHold.nocturnalDarkness01, 1);
+  assert.equal(finaleHold.videoOpacity, 1);
+
+  // At p = 1.0, video has feathered and dissolved cleanly into the matching dark spotlight footer
   const end = evaluateTabletPortalState(1.0, DESKTOP_RECT, 1440, 900);
   assert.equal(end.nocturnalDarkness01, 1);
   assert.equal(end.videoOpacity, 0);
-  assert.ok(end.videoTimeSec >= 14.9);
+  assert.equal(end.exitVignetteOpacity, 1);
+  assert.ok(end.videoTimeSec >= 14.8);
 });
 
 test('stepSmoothedScrubTime glides smoothly forward and backward and snaps cleanly', () => {
