@@ -8,6 +8,7 @@ import {
   stepFooterSpotlight,
 } from '../utils/nightPatisserie';
 import { computeZone4ExitTransition } from '../utils/velvetReveal';
+import { MobileFooterPyramid3D } from './MobileFooterPyramid3D';
 
 interface FooterCollectorZoneProps {
   userName: string;
@@ -32,7 +33,19 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
 }) => {
   const isAfterHours = true;
   const [bladeRipples, setBladeRipples] = useState<BladeRipple[]>([]);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
   const nextRippleIdRef = useRef<number>(1);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const footerRef = useRef<HTMLElement | null>(null);
   const veilRef = useRef<HTMLDivElement | null>(null);
@@ -402,7 +415,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
               <div
                 id="collector-bin"
                 ref={binRef}
-                className="relative w-full min-h-[390px] sm:min-h-[450px] flex flex-col items-center justify-end pb-3 overflow-visible"
+                className="relative w-full min-h-[300px] sm:min-h-[340px] md:min-h-[450px] flex flex-col items-center justify-end pb-3 overflow-visible"
               >
                 {/* Localized warm stage haze directly around the 3D letters */}
                 <div
@@ -446,6 +459,9 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
                     ))}
                   </div>
                 </div>
+
+                {/* Mobile (<768px): Local embedded Three.js 3D pyramid canvas locked on same compositor layer as gold blade */}
+                {isMobileViewport && <MobileFooterPyramid3D userName={userName} />}
 
                 {/* Option A: Razor-Thin Champagne-Gold Horizon Light Blade + Dark Mirror Reflection Pool */}
                 <div

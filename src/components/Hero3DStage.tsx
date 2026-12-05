@@ -717,13 +717,20 @@ export const Hero3DStage: React.FC<Hero3DStageProps> = ({
         );
         const heroLetterScale = heroArcLayout.baseScale;
 
+        const useLocalMobileFooter = vw < 768;
         const collectorBinEl =
-          scrollProgress > 0.62 ? document.getElementById('collector-bin') : null;
+          !useLocalMobileFooter && scrollProgress > 0.62
+            ? document.getElementById('collector-bin')
+            : null;
         const pedestalEl =
-          scrollProgress > 0.62 ? document.getElementById('stack-pedestal-platform') : null;
+          !useLocalMobileFooter && scrollProgress > 0.62
+            ? document.getElementById('stack-pedestal-platform')
+            : null;
         const collectorRect = collectorBinEl?.getBoundingClientRect() ?? null;
         const pedestalRect = pedestalEl?.getBoundingClientRect() ?? null;
-        const inFooterMode = shouldEnterFooterMode(scrollProgress, collectorRect, pedestalRect, vh);
+        const inFooterMode =
+          !useLocalMobileFooter &&
+          shouldEnterFooterMode(scrollProgress, collectorRect, pedestalRect, vh);
         const pedestalLayout =
           inFooterMode && collectorRect && pedestalRect
             ? computePedestalLayout(pedestalRect, collectorRect)
