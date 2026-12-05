@@ -3,11 +3,11 @@ import { VitrineToyKind } from '../utils/vitrineLab';
 export const CLOUD_PATISSERIE_FILM_SRC =
   '/assets/aistudio/Camera_gliding_through_travertin__8058fe06_1080p__1__267f0593.mp4';
 export const MILLE_FEUILLE_FILM_SRC =
-  '/assets/aistudio/Mille-feuille_pastry_layers_floa__8e2bb93d_f66778aa.mp4';
+  '/assets/aistudio/Mille-feuille_pastry_layers_floa__8e2bb93d_f66778aa.mp4?v=sr1080';
 export const CREME_BRULEE_FILM_SRC =
-  '/assets/aistudio/Torch-caramelizing_vanilla_cr_me__049150d9_09eceb23.mp4';
+  '/assets/aistudio/Torch-caramelizing_vanilla_cr_me__049150d9_09eceb23.mp4?v=sr1080';
 export const GOLD_LEAF_FILM_SRC =
-  '/assets/aistudio/Gold_leaf_landing_on_cake_0fdf71dc_8420010a.mp4';
+  '/assets/aistudio/Gold_leaf_landing_on_cake_0fdf71dc_8420010a.mp4?v=sr1080';
 export const ATTITUDE_REEL_FILM_SRC =
   '/assets/aistudio/Motion_design_portfolio_intro_reel_0a31455e_1080p_ef33f22c.mp4';
 
