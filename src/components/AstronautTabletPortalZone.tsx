@@ -2,12 +2,15 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ASTRONAUT_DURATION_SEC,
   ASTRONAUT_POSTER_SRC,
-  ASTRONAUT_SCRUB_VIDEO_SRC,
+  ASTRONAUT_REVERSE_VIDEO_SRC,
+  ASTRONAUT_SILENT_VIDEO_SRC,
   ASTRONAUT_VIDEO_SRC,
   computeLusionCinemaTilt,
   getAstronautActAtTime,
+  preloadKittenReverseVideoBlob,
   preloadKittenVideoBlob,
 } from '../utils/astronautOdyssey';
+import { getPreloadedBlobUrl } from '../utils/mediaPreloader';
 import {
   FINALE_WAVE_CONFIG,
   SLOW_CINEMA_CONFIG,
@@ -25,6 +28,7 @@ import {
 
 interface AstronautTabletPortalZoneProps {
   onOpenOdysseyModal?: (originRect?: DOMRect) => void;
+  mediaReady?: boolean;
 }
 
 const DEFAULT_REST_RECT: TabletRestRect = {
@@ -96,7 +100,7 @@ function configureInlineMutedVideo(video: HTMLVideoElement | null): void {
 }
 
 export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps> = ({
-  onOpenOdysseyModal,
+  mediaReady = false,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -104,7 +108,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
   const slotShadowRef = useRef<HTMLDivElement | null>(null);
   const portalLayerRef = useRef<HTMLDivElement | null>(null);
   const mediaFramingRef = useRef<HTMLDivElement | null>(null);
-  const scrubVideoRef = useRef<HTMLVideoElement | null>(null);
+  const reverseVideoRef = useRef<HTMLVideoElement | null>(null);
   const cinemaVideoRef = useRef<HTMLVideoElement | null>(null);
   const videoParallaxRef = useRef<HTMLDivElement | null>(null);
   const motesLayerRef = useRef<HTMLDivElement | null>(null);
@@ -112,6 +116,8 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
   const gateBarWrapRef = useRef<HTMLDivElement | null>(null);
   const gateBarFillRef = useRef<HTMLDivElement | null>(null);
   const editorialRef = useRef<HTMLDivElement | null>(null);
+  const tabletMetaTopRef = useRef<HTMLDivElement | null>(null);
+  const tabletMetaBottomRef = useRef<HTMLDivElement | null>(null);
   const glyphRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const ribbonWrapRef = useRef<HTMLDivElement | null>(null);
   const ribbonPathRef = useRef<SVGPathElement | null>(null);
@@ -121,7 +127,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
   const [isMobile, setIsMobile] = useState<boolean>(isMobileViewport);
   const [isVideoReady, setIsVideoReady] = useState<boolean>(false);
   const [cinemaBlobSrc, setCinemaBlobSrc] = useState<string | null>(null);
-  const [shouldLoadScrub, setShouldLoadScrub] = useState<boolean>(false);
+  const [reverseBlobSrc, setReverseBlobSrc] = useState<string | null>(null);
   const [isReducedMotion, setIsReducedMotion] = useState<boolean>(false);
 
   const isMobileRef = useRef<boolean>(isMobile);
@@ -130,7 +136,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
   const restRectRef = useRef<TabletRestRect>(DEFAULT_REST_RECT);
   const durationRef = useRef<number>(ASTRONAUT_DURATION_SEC);
   const maxSafeRateRef = useRef<number>(
-    isWebKitOrTouch() ? 1.85 : SLOW_CINEMA_CONFIG.maxForwardRate
+    isMobileViewport() || isWebKitOrTouch() ? 2.4 : SLOW_CINEMA_CONFIG.maxForwardRate
   );
 
   // Coalesced seek refs for rewind
@@ -145,17 +151,28 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
   const prevProgressRef = useRef<number>(-1);
   const currentRateRef = useRef<number>(SLOW_CINEMA_CONFIG.baseRate);
   const wheelBoostRef = useRef<number>(0);
+  const reverseBoostRef = useRef<number>(0);
+  const reverseRateRef = useRef<number>(1.0);
   const isRewindingRef = useRef<boolean>(false);
+  const usingNativeReverseRef = useRef<boolean>(false);
+  const waitingReverseSyncRef = useRef<boolean>(false);
+  const reverseUnlockedRef = useRef<boolean>(false);
+  const lastRevRateAppliedMsRef = useRef<number>(0);
   const lastUpwardScrollMsRef = useRef<number>(0);
   const rewindTimeRef = useRef<number>(0.35);
+  const rewindTargetTimeRef = useRef<number>(0.35);
   const waitingCinemaSyncRef = useRef<boolean>(false);
   const finaleHeldRef = useRef<boolean>(false);
   const finaleHoldMixRef = useRef<number>(0);
   const liveProgressRef = useRef<number>(0);
   const rawProgressRef = useRef<number>(0);
   const portalActiveRef = useRef<boolean>(false);
+  const hasEnteredPortalRef = useRef<boolean>(false);
   const enteredFromBelowRef = useRef<boolean>(false);
   const touchStartYRef = useRef<number | null>(null);
+  const prevTouchYRef = useRef<number | null>(null);
+  const touchRewindDeltaSecRef = useRef<number>(0);
+  const dragZoomSmoothRef = useRef<number>(0);
   const lastRateAppliedMsRef = useRef<number>(0);
   const lastProgressedTimeRef = useRef<number>(-1);
   const lastProgressedMsRef = useRef<number>(0);
@@ -177,7 +194,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
     const sync = () => {
       setIsMobile(mq.matches);
       maxSafeRateRef.current =
-        mq.matches || isWebKitOrTouch() ? 1.85 : SLOW_CINEMA_CONFIG.maxForwardRate;
+        mq.matches || isWebKitOrTouch() ? 2.4 : SLOW_CINEMA_CONFIG.maxForwardRate;
     };
     sync();
     mq.addEventListener('change', sync);
@@ -298,6 +315,27 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
     const beginPreload = () => {
       if (started) return;
       started = true;
+
+      // Instant 0ms hit from AtelierPreloader shared RAM cache (zero duplicate network download!)
+      const preloadedFwd =
+        getPreloadedBlobUrl(ASTRONAUT_SILENT_VIDEO_SRC) ?? getPreloadedBlobUrl(ASTRONAUT_VIDEO_SRC);
+      const preloadedRev = getPreloadedBlobUrl(ASTRONAUT_REVERSE_VIDEO_SRC);
+      if (preloadedFwd) {
+        if (fallbackTimer !== null) {
+          window.clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        setCinemaBlobSrc(preloadedFwd);
+        if (preloadedRev) {
+          setReverseBlobSrc(preloadedRev);
+        } else {
+          preloadKittenReverseVideoBlob().then((revUrl) => {
+            if (!cancelled && revUrl) setReverseBlobSrc(revUrl);
+          });
+        }
+        return;
+      }
+
       preloadKittenVideoBlob().then((blobUrl) => {
         if (cancelled) return;
         if (fallbackTimer !== null) {
@@ -305,10 +343,16 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
           fallbackTimer = null;
         }
         setCinemaBlobSrc(blobUrl ?? ASTRONAUT_VIDEO_SRC);
+        // After forward stream finishes into RAM, silently preload the 1080p 60fps time-reversed twin for zero-seek rewind
+        preloadKittenReverseVideoBlob().then((revUrl) => {
+          if (!cancelled && revUrl) {
+            setReverseBlobSrc(revUrl);
+          }
+        });
       });
     };
 
-    if (typeof IntersectionObserver === 'undefined') {
+    if (mediaReady || typeof IntersectionObserver === 'undefined') {
       beginPreload();
       return () => {
         cancelled = true;
@@ -354,21 +398,23 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
         window.clearTimeout(fallbackTimer);
       }
     };
-  }, []);
+  }, [mediaReady]);
 
-  // Configure video DOM attributes ONCE on mount/src change (never inside 60fps rAF!) + attach readiness & stall recovery listeners
+  // Configure video DOM attributes ONCE on mount/src change (never inside 60fps rAF!) + attach readiness, coalesced seek, & stall recovery listeners
   useEffect(() => {
     const cinemaVideo = cinemaVideoRef.current;
-    const scrubVideo = scrubVideoRef.current;
+    const reverseVideo = reverseVideoRef.current;
     configureInlineMutedVideo(cinemaVideo);
-    configureInlineMutedVideo(scrubVideo);
+    configureInlineMutedVideo(reverseVideo);
 
     const handleCinemaReady = () => {
       if (cinemaVideo && Number.isFinite(cinemaVideo.duration) && cinemaVideo.duration > 0.5) {
         durationRef.current = cinemaVideo.duration;
       }
       setIsVideoReady(true);
-      if (cinemaVideo && portalActiveRef.current) {
+      if (cinemaVideo && pendingSeekRef.current !== null && isRewindingRef.current && !usingNativeReverseRef.current) {
+        requestRewindSeek(cinemaVideo, pendingSeekRef.current);
+      } else if (cinemaVideo && portalActiveRef.current && !isRewindingRef.current) {
         requestCinemaPlay(cinemaVideo, true);
       }
     };
@@ -379,18 +425,12 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
       }
     };
 
-    const handleScrubReady = () => {
-      if (scrubVideo && pendingSeekRef.current !== null) {
-        requestRewindSeek(scrubVideo, pendingSeekRef.current);
-      }
-    };
-
-    const handleScrubSeeked = () => {
-      if (scrubVideo && pendingSeekRef.current !== null) {
+    const handleCinemaSeeked = () => {
+      if (cinemaVideo && pendingSeekRef.current !== null && isRewindingRef.current && !usingNativeReverseRef.current) {
         const next = pendingSeekRef.current;
         pendingSeekRef.current = null;
-        if (Math.abs(next - scrubVideo.currentTime) > 0.018) {
-          requestRewindSeek(scrubVideo, next);
+        if (Math.abs(next - cinemaVideo.currentTime) > 0.018) {
+          requestRewindSeek(cinemaVideo, next);
         }
       }
     };
@@ -401,8 +441,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
     cinemaVideo?.addEventListener('canplaythrough', handleCinemaReady);
     cinemaVideo?.addEventListener('stalled', handleCinemaStalled);
     cinemaVideo?.addEventListener('waiting', handleCinemaStalled);
-    scrubVideo?.addEventListener('loadedmetadata', handleScrubReady);
-    scrubVideo?.addEventListener('seeked', handleScrubSeeked);
+    cinemaVideo?.addEventListener('seeked', handleCinemaSeeked);
 
     if (cinemaVideo && cinemaVideo.readyState >= 1) {
       handleCinemaReady();
@@ -415,10 +454,9 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
       cinemaVideo?.removeEventListener('canplaythrough', handleCinemaReady);
       cinemaVideo?.removeEventListener('stalled', handleCinemaStalled);
       cinemaVideo?.removeEventListener('waiting', handleCinemaStalled);
-      scrubVideo?.removeEventListener('loadedmetadata', handleScrubReady);
-      scrubVideo?.removeEventListener('seeked', handleScrubSeeked);
+      cinemaVideo?.removeEventListener('seeked', handleCinemaSeeked);
     };
-  }, [cinemaBlobSrc, requestCinemaPlay, requestRewindSeek, shouldLoadScrub]);
+  }, [cinemaBlobSrc, reverseBlobSrc, requestCinemaPlay, requestRewindSeek]);
 
   // Capture-phase wheel + mobile touch finale gate (holds downward exit until kitten finishes waving at 14.15s)
   // + global gesture unlock for iOS Safari / WeChat
@@ -428,22 +466,42 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
     const FINALE_GATE_RELEASE_SEC = 14.15;
 
     const isGateBlocking = (video: HTMLVideoElement | null): boolean => {
-      if (!portalActiveRef.current || enteredFromBelowRef.current) return false;
+      if ((!portalActiveRef.current && !hasEnteredPortalRef.current) || enteredFromBelowRef.current) {
+        return false;
+      }
       if (!video || video.readyState < 2 || video.error) return false;
       if (finaleHeldRef.current || video.ended) return false;
-      return (
-        rawProgressRef.current >= 0.72 &&
-        rawProgressRef.current <= 0.99 &&
-        video.currentTime < FINALE_GATE_RELEASE_SEC
-      );
+      return rawProgressRef.current >= 0.72 && video.currentTime < FINALE_GATE_RELEASE_SEC;
+    };
+
+    const unlockReverseVideo = () => {
+      const rv = reverseVideoRef.current;
+      if (!rv || reverseUnlockedRef.current || rv.readyState < 1) return;
+      reverseUnlockedRef.current = true;
+      try {
+        const p = rv.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (!isRewindingRef.current && !rv.paused) rv.pause();
+          }).catch(() => {
+            reverseUnlockedRef.current = false;
+          });
+        } else if (!isRewindingRef.current && !rv.paused) {
+          rv.pause();
+        }
+      } catch {
+        reverseUnlockedRef.current = false;
+      }
     };
 
     const handleWheel = (e: WheelEvent) => {
       if (!portalActiveRef.current) return;
       const cinemaVideo = cinemaVideoRef.current;
+      const reverseVideo = reverseVideoRef.current;
       if (!cinemaVideo || cinemaVideo.readyState < 2) return;
 
       if (e.deltaY > 0) {
+        reverseBoostRef.current = 0;
         const impulse = Math.min(maxSafeRateRef.current, (e.deltaY / 110) * 1.45);
         wheelBoostRef.current = Math.min(
           maxSafeRateRef.current,
@@ -458,16 +516,23 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
             wheelBoostRef.current + Math.min(1.8, (e.deltaY / 100) * 1.05)
           );
         }
-      } else if (e.deltaY < 0 && !isMobileRef.current) {
-        setShouldLoadScrub(true);
+      } else if (e.deltaY < 0) {
+        wheelBoostRef.current = 0;
+        const revImpulse = Math.min(2.6, 0.7 + (Math.abs(e.deltaY) / 110) * 0.95);
+        reverseBoostRef.current = Math.min(2.6, Math.max(reverseBoostRef.current, revImpulse));
+        lastUpwardScrollMsRef.current = performance.now();
       }
     };
 
     const handleTouchStart = (e: TouchEvent) => {
-      touchStartYRef.current = e.touches[0]?.clientY ?? null;
+      const y = e.touches[0]?.clientY ?? null;
+      touchStartYRef.current = y;
+      prevTouchYRef.current = y;
       const cinemaVideo = cinemaVideoRef.current;
+      const reverseVideo = reverseVideoRef.current;
       if (cinemaVideo && portalActiveRef.current) {
         requestCinemaPlay(cinemaVideo, true);
+        unlockReverseVideo();
       }
     };
 
@@ -475,8 +540,41 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
       const startY = touchStartYRef.current;
       const curY = e.touches[0]?.clientY;
       if (startY === null || typeof curY !== 'number') return;
-      const dy = startY - curY; // > 0 means swiping finger UP -> scrolling DOWN the page
-      if (dy > 2 && isGateBlocking(cinemaVideoRef.current)) {
+      const prevY = prevTouchYRef.current ?? curY;
+      const stepDy = prevY - curY; // > 0: dragging finger UP (push kitten forward); < 0: dragging DOWN (rewind)
+      prevTouchYRef.current = curY;
+
+      const totalDy = startY - curY;
+      const cinemaVideo = cinemaVideoRef.current;
+      const reverseVideo = reverseVideoRef.current;
+      const gated = totalDy > 2 && isGateBlocking(cinemaVideo);
+
+      if (portalActiveRef.current && cinemaVideo && cinemaVideo.readyState >= 2) {
+        if (stepDy > 1.2) {
+          // Plush, controlled thumb push: gentle drag -> ~1.3-1.7x, brisk drag -> up to 2.4x (never rushes past in 2 swipes)
+          const maxMob = maxSafeRateRef.current;
+          const instantPush = Math.min(maxMob, 0.72 + stepDy * 0.08);
+          wheelBoostRef.current = Math.min(
+            maxMob,
+            Math.max(wheelBoostRef.current + stepDy * 0.03, instantPush)
+          );
+          reverseBoostRef.current = 0;
+          touchRewindDeltaSecRef.current = 0;
+        } else if (stepDy < -2.2 && rawProgressRef.current > 0.1) {
+          // Pulling finger downward drives silky 60fps native reverse playback (or damped seek fallback)
+          wheelBoostRef.current = 0;
+          finaleHeldRef.current = false;
+          const revPush = Math.min(2.4, 0.75 + Math.abs(stepDy) * 0.075);
+          reverseBoostRef.current = Math.min(
+            2.4,
+            Math.max(reverseBoostRef.current + Math.abs(stepDy) * 0.025, revPush)
+          );
+          touchRewindDeltaSecRef.current += stepDy * 0.0055;
+          lastUpwardScrollMsRef.current = performance.now();
+        }
+      }
+
+      if (gated) {
         e.preventDefault();
         e.stopPropagation();
       }
@@ -484,12 +582,15 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
 
     const handleTouchEnd = () => {
       touchStartYRef.current = null;
+      prevTouchYRef.current = null;
     };
 
     const handlePointerUnlock = () => {
       const cinemaVideo = cinemaVideoRef.current;
+      const reverseVideo = reverseVideoRef.current;
       if (cinemaVideo && portalActiveRef.current) {
         requestCinemaPlay(cinemaVideo, true);
+        unlockReverseVideo();
       }
     };
 
@@ -560,7 +661,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
       const handoff = computeFinaleHandoffState(footerTop, stageH);
 
       const cinemaVideo = cinemaVideoRef.current;
-      const scrubVideo = scrubVideoRef.current;
+      const reverseVideo = reverseVideoRef.current;
 
       if (prevProgressRef.current < 0) {
         prevProgressRef.current = rawProgress;
@@ -575,143 +676,224 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
       rawProgressRef.current = rawProgress;
       portalActiveRef.current = portalActive;
 
-      if (!portalActive && rect.bottom < stageH * 0.5) {
+      if (!portalActive && !hasEnteredPortalRef.current && rect.bottom < stageH * 0.5) {
         enteredFromBelowRef.current = true;
       } else if (rawProgress < 0.68) {
         enteredFromBelowRef.current = false;
+      }
+
+      if (rawProgress <= 0.005) {
+        hasEnteredPortalRef.current = false;
+      } else if (rawProgress < 0.96 && !enteredFromBelowRef.current) {
+        hasEnteredPortalRef.current = true;
       }
 
       wheelBoostRef.current *= Math.exp(-4.5 * dt);
       if (wheelBoostRef.current < 0.02) {
         wheelBoostRef.current = 0;
       }
+      reverseBoostRef.current *= Math.exp(-5.0 * dt);
+      if (reverseBoostRef.current < 0.02) {
+        reverseBoostRef.current = 0;
+      }
 
       if (portalActive) {
-        const mobileSimplePlayback = isMobileRef.current;
+        const isMob = isMobileRef.current;
+        const baseCruiseRate = isMob ? 0.45 : SLOW_CINEMA_CONFIG.baseRate;
+        const rewindThreshold = isMob ? -0.055 : SLOW_CINEMA_CONFIG.rewindTriggerVel;
+        const triggeredRewind =
+          touchRewindDeltaSecRef.current < -0.015 ||
+          reverseBoostRef.current > 0.35 ||
+          (scrollVelPerSec < rewindThreshold && (!isMob || rawProgress > 0.14));
 
-        if (!mobileSimplePlayback && scrollVelPerSec < SLOW_CINEMA_CONFIG.rewindTriggerVel) {
+        const canUseNativeReverse = Boolean(
+          reverseVideo && reverseVideo.readyState >= 2 && !reverseVideo.error
+        );
+        const revDur =
+          reverseVideo && Number.isFinite(reverseVideo.duration) && reverseVideo.duration > 1
+            ? reverseVideo.duration
+            : durationRef.current;
+
+        if (triggeredRewind) {
           wheelBoostRef.current = 0;
           finaleHeldRef.current = false;
           if (!isRewindingRef.current) {
             isRewindingRef.current = true;
             waitingCinemaSyncRef.current = false;
+            lastAppliedSeekRef.current = -1;
             const anchorSec =
               cinemaVideo && cinemaVideo.readyState >= 1
                 ? cinemaVideo.currentTime
                 : rewindTimeRef.current;
             rewindTimeRef.current = anchorSec;
-            if (scrubVideo) {
-              requestRewindSeek(scrubVideo, anchorSec);
+            rewindTargetTimeRef.current = anchorSec;
+
+            if (canUseNativeReverse && reverseVideo) {
+              usingNativeReverseRef.current = true;
+              waitingReverseSyncRef.current = true;
+              if (cinemaVideo && !cinemaVideo.paused) {
+                cinemaVideo.pause();
+              }
+              const startRevSec = Math.max(0.02, Math.min(revDur - 0.06, revDur - anchorSec));
+              try {
+                reverseVideo.currentTime = startRevSec;
+              } catch {
+                // Ignore transient seek error
+              }
+              const initRevRate = Math.max(0.75, Math.min(2.4, 0.8 + reverseBoostRef.current * 0.7));
+              reverseRateRef.current = initRevRate;
+              try {
+                reverseVideo.playbackRate = initRevRate;
+              } catch {
+                // Ignore
+              }
+              const p = reverseVideo.play();
+              if (p && typeof p.catch === 'function') {
+                p.catch(() => {
+                  // Fallback to seek if autoplay blocked
+                  usingNativeReverseRef.current = false;
+                });
+              }
+            } else {
+              usingNativeReverseRef.current = false;
             }
           }
           lastUpwardScrollMsRef.current = now;
         }
 
-        if (mobileSimplePlayback) {
-          isRewindingRef.current = false;
-          waitingCinemaSyncRef.current = false;
-          if (cinemaVideo && cinemaVideo.readyState >= 1) {
-            // Allow clean single-shot rewatch if user scrolls all the way back to resting 4:5 poster after finale
-            if (finaleHeldRef.current && rawProgress < 0.05) {
-              finaleHeldRef.current = false;
-              try {
-                cinemaVideo.currentTime = 0.35;
-              } catch {
-                // Ignore transient seek errors
-              }
+        if (isRewindingRef.current) {
+          if (usingNativeReverseRef.current && reverseVideo && reverseVideo.readyState >= 2) {
+            touchRewindDeltaSecRef.current = 0;
+            if (cinemaVideo && !cinemaVideo.paused) {
+              cinemaVideo.pause();
             }
 
-            const holdEndSec = Math.min(
-              FINALE_WAVE_CONFIG.loopEndSec,
-              (Number.isFinite(cinemaVideo.duration) && cinemaVideo.duration > 1
-                ? cinemaVideo.duration
-                : durationRef.current) - 0.06
+            const maxRevRate = isMob ? 2.4 : 2.8;
+            const targetRevRate = Math.max(
+              0.7,
+              Math.min(
+                maxRevRate,
+                0.7 + Math.abs(Math.min(0, scrollVelPerSec)) * 3.6 + reverseBoostRef.current * 0.85
+              )
             );
+            const revLambda = targetRevRate > reverseRateRef.current ? 12.0 : 4.2;
+            reverseRateRef.current +=
+              (targetRevRate - reverseRateRef.current) * (1 - Math.exp(-revLambda * dt));
 
-            if (cinemaVideo.currentTime >= holdEndSec || cinemaVideo.ended) {
-              finaleHeldRef.current = true;
-              if (!cinemaVideo.paused) {
-                cinemaVideo.pause();
-              }
+            if (reverseVideo.currentTime >= revDur - 0.06 || reverseVideo.ended) {
+              if (!reverseVideo.paused) reverseVideo.pause();
+              rewindTimeRef.current = 0.04;
             } else {
-              finaleHeldRef.current = false;
-              // Keep native 1.0x hardware decode on mobile — mutating playbackRate causes A/V buffer stutters
-              currentRateRef.current = 1.0;
-              if (Math.abs(cinemaVideo.playbackRate - 1.0) > 0.02) {
+              if (
+                now - lastRevRateAppliedMsRef.current > 70 &&
+                Math.abs(reverseVideo.playbackRate - reverseRateRef.current) > 0.04
+              ) {
+                lastRevRateAppliedMsRef.current = now;
                 try {
-                  cinemaVideo.playbackRate = 1.0;
+                  reverseVideo.playbackRate = reverseRateRef.current;
                 } catch {
                   // Ignore
                 }
               }
-              if (cinemaVideo.paused) {
-                requestCinemaPlay(cinemaVideo);
-              } else if (cinemaVideo.readyState >= 2) {
-                // Stall self-healing watchdog: recover silently if a mobile decoder ever freezes mid-stream
-                if (
-                  lastProgressedTimeRef.current < 0 ||
-                  Math.abs(cinemaVideo.currentTime - lastProgressedTimeRef.current) > 0.02
-                ) {
-                  lastProgressedTimeRef.current = cinemaVideo.currentTime;
-                  lastProgressedMsRef.current = now;
-                } else if (now - lastProgressedMsRef.current > 1150) {
-                  lastProgressedMsRef.current = now;
-                  try {
-                    cinemaVideo.currentTime = Math.min(holdEndSec - 0.12, cinemaVideo.currentTime + 0.04);
-                  } catch {
-                    // Ignore transient seek error
-                  }
-                  const p = cinemaVideo.play();
-                  if (p && typeof p.catch === 'function') p.catch(() => {});
+              if (reverseVideo.paused) {
+                const p = reverseVideo.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              }
+            }
+
+            if (!reverseVideo.seeking && reverseVideo.readyState >= 2) {
+              waitingReverseSyncRef.current = false;
+              if (cinemaVideo) {
+                cinemaVideo.style.opacity = '0';
+              }
+              rewindTimeRef.current = Math.max(0.02, revDur - reverseVideo.currentTime);
+            }
+
+            const shouldReleaseNativeRewind =
+              deltaProgress > 0.0005 ||
+              wheelBoostRef.current > 0.2 ||
+              (now - lastUpwardScrollMsRef.current > (isMob ? 210 : 180) && reverseBoostRef.current < 0.08);
+            if (shouldReleaseNativeRewind) {
+              isRewindingRef.current = false;
+              usingNativeReverseRef.current = false;
+              waitingReverseSyncRef.current = false;
+              pendingSeekRef.current = null;
+              if (!reverseVideo.paused) reverseVideo.pause();
+              const resumeSec = Math.max(0.04, Math.min(revDur - 0.08, revDur - reverseVideo.currentTime));
+              rewindTimeRef.current = resumeSec;
+              rewindTargetTimeRef.current = resumeSec;
+              waitingCinemaSyncRef.current = true;
+              currentRateRef.current = Math.max(baseCruiseRate, baseCruiseRate + wheelBoostRef.current);
+              if (cinemaVideo && cinemaVideo.readyState >= 1) {
+                try {
+                  cinemaVideo.currentTime = resumeSec;
+                } catch {
+                  // Ignore
                 }
+                try {
+                  cinemaVideo.playbackRate = currentRateRef.current;
+                } catch {
+                  // Ignore
+                }
+                requestCinemaPlay(cinemaVideo, true);
               }
             }
-
-            if (cinemaVideo.readyState >= 2) {
-              cinemaVideo.style.opacity = '1';
-              rewindTimeRef.current = cinemaVideo.currentTime;
+          } else {
+            // Fallback damped seek rewind (only used while rev60 Blob is still downloading or absent in dev)
+            const touchDelta = touchRewindDeltaSecRef.current;
+            touchRewindDeltaSecRef.current = 0;
+            const scrollRewindGain = isMob ? 6.2 : 8.5;
+            const scrollDeltaSec = deltaProgress < 0 ? deltaProgress * scrollRewindGain : 0;
+            const rawRewindStep = touchDelta < 0 ? touchDelta : scrollDeltaSec;
+            if (rawRewindStep < 0) {
+              const clampedPush = Math.max(-0.35, rawRewindStep);
+              rewindTargetTimeRef.current = Math.max(
+                0.04,
+                rewindTargetTimeRef.current + clampedPush
+              );
             }
-          }
-        } else if (isRewindingRef.current) {
-          if (deltaProgress < 0) {
-            rewindTimeRef.current = Math.max(
-              0.04,
-              rewindTimeRef.current + deltaProgress * SLOW_CINEMA_CONFIG.rewindTimeGain
-            );
-          }
 
-          if (cinemaVideo && !cinemaVideo.paused) {
-            cinemaVideo.pause();
-          }
-          if (!isMobileRef.current && scrubVideo && scrubVideo.readyState >= 1) {
-            if (!scrubVideo.paused) scrubVideo.pause();
-            requestRewindSeek(scrubVideo, rewindTimeRef.current);
-            if (cinemaVideo && scrubVideo.readyState >= 2) {
-              cinemaVideo.style.opacity = '0';
+            const maxRewindSpeedSec = isMob ? 2.1 : 2.6;
+            const diffToTarget = rewindTargetTimeRef.current - rewindTimeRef.current;
+            const dampedStep = diffToTarget * (1 - Math.exp(-11.5 * dt));
+            const maxStepThisFrame = maxRewindSpeedSec * dt;
+            const boundedStep =
+              dampedStep < 0 ? Math.max(-maxStepThisFrame, dampedStep) : Math.min(maxStepThisFrame, dampedStep);
+            rewindTimeRef.current = Math.max(0.04, rewindTimeRef.current + boundedStep);
+
+            if (cinemaVideo && !cinemaVideo.paused) {
+              cinemaVideo.pause();
             }
-          } else if (cinemaVideo && cinemaVideo.readyState >= 1) {
-            requestRewindSeek(cinemaVideo, rewindTimeRef.current);
-          }
-
-          const shouldReleaseRewind =
-            deltaProgress > 0.0004 ||
-            now - lastUpwardScrollMsRef.current > SLOW_CINEMA_CONFIG.rewindReleaseMs;
-          if (shouldReleaseRewind) {
-            isRewindingRef.current = false;
-            waitingCinemaSyncRef.current = true;
-            currentRateRef.current = SLOW_CINEMA_CONFIG.baseRate;
             if (cinemaVideo && cinemaVideo.readyState >= 1) {
-              try {
-                cinemaVideo.currentTime = rewindTimeRef.current;
-              } catch {
-                // Ignore transient seek errors
+              cinemaVideo.style.opacity = '1';
+              requestRewindSeek(cinemaVideo, rewindTimeRef.current);
+            }
+
+            const settledNearTarget = Math.abs(rewindTargetTimeRef.current - rewindTimeRef.current) < 0.04;
+            const idleAfterScroll = now - lastUpwardScrollMsRef.current > (isMob ? 190 : 160);
+            const shouldReleaseRewind =
+              deltaProgress > 0.0005 ||
+              wheelBoostRef.current > 0.2 ||
+              (idleAfterScroll && (settledNearTarget || now - lastUpwardScrollMsRef.current > 520));
+            if (shouldReleaseRewind) {
+              isRewindingRef.current = false;
+              pendingSeekRef.current = null;
+              waitingCinemaSyncRef.current = true;
+              rewindTargetTimeRef.current = rewindTimeRef.current;
+              currentRateRef.current = Math.max(baseCruiseRate, baseCruiseRate + wheelBoostRef.current);
+              if (cinemaVideo && cinemaVideo.readyState >= 1) {
+                try {
+                  cinemaVideo.currentTime = rewindTimeRef.current;
+                } catch {
+                  // Ignore transient seek errors
+                }
+                try {
+                  cinemaVideo.playbackRate = currentRateRef.current;
+                } catch {
+                  // Ignore
+                }
+                requestCinemaPlay(cinemaVideo, true);
               }
-              try {
-                cinemaVideo.playbackRate = SLOW_CINEMA_CONFIG.baseRate;
-              } catch {
-                // Ignore
-              }
-              requestCinemaPlay(cinemaVideo, true);
             }
           }
         } else if (cinemaVideo) {
@@ -719,20 +901,40 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
             cinemaVideo.readyState >= 1
               ? Math.max(0, state.videoTimeSec - cinemaVideo.currentTime)
               : 0;
-          const rawTargetRate = computeTargetForwardPlaybackRate(
-            scrollVelPerSec,
-            wheelBoostRef.current,
-            lagSec
+          const rawTargetRate = isMob
+            ? Math.min(
+                maxSafeRateRef.current,
+                baseCruiseRate +
+                  Math.max(0, scrollVelPerSec) * 3.8 +
+                  wheelBoostRef.current +
+                  lagSec * 0.18
+              )
+            : computeTargetForwardPlaybackRate(scrollVelPerSec, wheelBoostRef.current, lagSec);
+          const clampedTargetRate = Math.max(
+            baseCruiseRate,
+            Math.min(maxSafeRateRef.current, rawTargetRate)
           );
-          const clampedTargetRate = Math.min(maxSafeRateRef.current, rawTargetRate);
-          currentRateRef.current = stepCinemaPlaybackRate(
-            currentRateRef.current,
-            clampedTargetRate,
-            dt
-          );
+          if (isMob) {
+            const lambda =
+              clampedTargetRate > currentRateRef.current
+                ? SLOW_CINEMA_CONFIG.rateRiseLambda
+                : SLOW_CINEMA_CONFIG.rateFallLambda;
+            const nextR =
+              currentRateRef.current +
+              (clampedTargetRate - currentRateRef.current) * (1 - Math.exp(-lambda * dt));
+            currentRateRef.current =
+              Math.abs(nextR - clampedTargetRate) < 0.01 ? clampedTargetRate : nextR;
+          } else {
+            currentRateRef.current = stepCinemaPlaybackRate(
+              currentRateRef.current,
+              clampedTargetRate,
+              dt
+            );
+          }
 
           if (cinemaVideo.readyState >= 1) {
             if (
+              !isMob &&
               rawProgress >= 0.94 &&
               cinemaVideo.currentTime < SLOW_CINEMA_CONFIG.gateReleaseTimeSec
             ) {
@@ -758,7 +960,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
             } else {
               finaleHeldRef.current = false;
               if (
-                now - lastRateAppliedMsRef.current > 90 &&
+                now - lastRateAppliedMsRef.current > 70 &&
                 Math.abs(cinemaVideo.playbackRate - currentRateRef.current) > 0.04
               ) {
                 lastRateAppliedMsRef.current = now;
@@ -772,7 +974,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
               if (cinemaVideo.paused) {
                 requestCinemaPlay(cinemaVideo);
               } else if (cinemaVideo.readyState >= 2) {
-                // Stall self-healing watchdog: recover silently if a mobile decoder ever freezes mid-stream
+                // Stall self-healing watchdog: recover silently if a decoder ever pauses mid-stream
                 if (
                   lastProgressedTimeRef.current < 0 ||
                   Math.abs(cinemaVideo.currentTime - lastProgressedTimeRef.current) > 0.02
@@ -804,15 +1006,19 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
         }
       } else {
         isRewindingRef.current = false;
+        usingNativeReverseRef.current = false;
+        waitingReverseSyncRef.current = false;
         waitingCinemaSyncRef.current = false;
         finaleHeldRef.current = false;
         wheelBoostRef.current = 0;
-        currentRateRef.current = SLOW_CINEMA_CONFIG.baseRate;
+        reverseBoostRef.current = 0;
+        touchRewindDeltaSecRef.current = 0;
+        currentRateRef.current = isMobileRef.current ? 0.45 : SLOW_CINEMA_CONFIG.baseRate;
         if (cinemaVideo && !cinemaVideo.paused) {
           cinemaVideo.pause();
         }
-        if (scrubVideo && !scrubVideo.paused) {
-          scrubVideo.pause();
+        if (reverseVideo && !reverseVideo.paused) {
+          reverseVideo.pause();
         }
       }
 
@@ -837,14 +1043,13 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
         !cinemaVideo?.ended &&
         effectiveTimeSec < FINALE_GATE_RELEASE_SEC;
 
-      // Layer 3: Hydraulic Lenis inertia ceiling clamp — prevents fast thumb swipes or trackpad flicks
-      // from overshooting Zone 5 into the Footer before the kitten finishes waving
+      // Layer 3: Airtight Hydraulic Lenis inertia ceiling clamp — ZERO >= 0.995 escape hole!
+      // Even a massive 2-swipe fling that tries to shoot past 1.0 is immediately cushioned right back to 0.84 until kitten waves.
       if (
-        portalActive &&
+        (portalActive || hasEnteredPortalRef.current) &&
         !enteredFromBelowRef.current &&
         needsWatchFinish &&
-        rawProgress > 0.845 &&
-        rawProgress < 0.995
+        rawProgress > 0.845
       ) {
         const sectionDocTop = (window.scrollY || window.pageYOffset || 0) + rect.top;
         const totalTravel = Math.max(1, secEl.offsetHeight - stageH);
@@ -854,6 +1059,8 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
             detail: { maxY: maxGateScrollY },
           })
         );
+      } else if (!needsWatchFinish && rawProgress >= 0.99) {
+        hasEnteredPortalRef.current = false;
       }
 
       const isGated = Boolean(
@@ -872,7 +1079,12 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
       secEl.dataset.odysseyDark = effectiveDark01.toFixed(3);
       secEl.dataset.zoomT = state.zoomT.toFixed(3);
       secEl.dataset.playbackMode = isRewindingRef.current ? 'rewind' : 'forward';
-      secEl.dataset.playbackRate = currentRateRef.current.toFixed(2);
+      secEl.dataset.rewindEngine = usingNativeReverseRef.current ? 'native-rev60' : 'seek';
+      secEl.dataset.playbackRate = (
+        isRewindingRef.current && usingNativeReverseRef.current
+          ? reverseRateRef.current
+          : currentRateRef.current
+      ).toFixed(2);
       secEl.dataset.videoTime = effectiveTimeSec.toFixed(2);
 
       const actState = getAstronautActAtTime(effectiveTimeSec, durationRef.current);
@@ -953,6 +1165,17 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
           editorialRef.current.style.visibility =
             totalEditorialOpacity > 0.005 ? 'visible' : 'hidden';
         }
+        const metaFade =
+          (1 - smoothstep(0.03, 0.36, Math.max(state.editorialScatterT, state.zoomT))) *
+          totalEditorialOpacity;
+        if (tabletMetaTopRef.current) {
+          tabletMetaTopRef.current.style.opacity = metaFade.toFixed(4);
+          tabletMetaTopRef.current.style.transform = `translate3d(0px, ${(approach.wordsTranslateYPx * 0.6).toFixed(2)}px, 0px)`;
+        }
+        if (tabletMetaBottomRef.current) {
+          tabletMetaBottomRef.current.style.opacity = metaFade.toFixed(4);
+          tabletMetaBottomRef.current.style.transform = `translate3d(0px, ${(approach.frameTranslateYPx * 0.6).toFixed(2)}px, 0px)`;
+        }
         glyphRefs.current.forEach((glyphEl, idx) => {
           if (!glyphEl) return;
           const g = computeGravityGlyphTransform(idx, state.editorialScatterT, tSec);
@@ -995,13 +1218,22 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
             pSmooth.hover,
             actState.act.povDepthBoost
           );
+          const baseRefRate = isMobileRef.current ? 0.45 : SLOW_CINEMA_CONFIG.baseRate;
+          const speedSurge01 =
+            !isRewindingRef.current && !finaleHeldRef.current
+              ? Math.max(0, Math.min(1, (currentRateRef.current - baseRefRate) / 2.2))
+              : 0;
+          dragZoomSmoothRef.current +=
+            (speedSurge01 - dragZoomSmoothRef.current) * (1 - Math.exp(-7.5 * dt));
+          const dragSurgeScale = 1 + dragZoomSmoothRef.current * 0.032 * state.zoomT;
+
           const holdW = finaleHoldMixRef.current * (1 - handoff.bottomFeather01 * 0.6);
           const holdFloatX = Math.sin(tSec * 0.85) * 4.5 * holdW;
           const holdFloatY = Math.cos(tSec * 1.15) * 4.0 * holdW;
           const holdScale = 1 + (0.012 + 0.008 * Math.sin(tSec * 1.0)) * holdW;
           const totalX = tilt.mediaShiftXPx + holdFloatX;
           const totalY = tilt.mediaShiftYPx + holdFloatY;
-          const totalScale = tilt.mediaScale * holdScale;
+          const totalScale = tilt.mediaScale * holdScale * dragSurgeScale;
           videoParallaxRef.current.style.transform = `translate3d(${totalX.toFixed(2)}px, ${totalY.toFixed(2)}px, 0) scale(${totalScale.toFixed(4)})`;
         }
       }
@@ -1030,10 +1262,6 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
     pointerTargetRef.current = { x01: 0.5, y01: 0.5, inside: false };
   };
 
-  const handleOpenFullscreenSound = () => {
-    onOpenOdysseyModal?.(screenSlotRef.current?.getBoundingClientRect());
-  };
-
   let runningGlyphIdx = 0;
 
   return (
@@ -1049,7 +1277,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
       data-video-time="0.35"
       data-act-id="approach"
       aria-label="沉浸式全屏剪裁传送门入镜与 15 秒焦糖布丁小猫甜点多世界穿越"
-      className="relative z-[18] w-full min-h-[270vh] md:min-h-[430vh] motion-reduce:min-h-screen"
+      className="relative z-[18] w-full min-h-[380vh] md:min-h-[430vh] motion-reduce:min-h-screen"
     >
       <div
         ref={stageRef}
@@ -1066,7 +1294,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
           <svg
             viewBox="0 0 1440 900"
             preserveAspectRatio="xMidYMid slice"
-            className="w-full h-full opacity-45 lg:opacity-100"
+            className="w-full h-full opacity-70 md:opacity-95 lg:opacity-100"
           >
             <defs>
               <linearGradient id="odyssey-silk-grad" x1="0%" y1="15%" x2="100%" y2="85%">
@@ -1110,12 +1338,12 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
           </svg>
         </div>
 
-        {/* Resting Anchor Grid: Mobile = Cream-backdrop Gravity Words Above Clean Video Window; Desktop = Left 16:9 + Right Gravity Words */}
-        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-[5vw] md:px-14 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-14 items-center">
-          <div className="relative z-10 order-2 lg:order-1 lg:col-span-7 flex items-center justify-center">
+        {/* Resting Anchor Grid: Mobile & iPad = Rich Full-Width Editorial Stack; Desktop = Left 16:9 + Right Gravity Words */}
+        <div className="relative z-10 w-full max-w-[1380px] mx-auto px-[5vw] md:px-10 lg:px-14 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 md:gap-9 lg:gap-14 items-center">
+          <div className="relative z-10 order-2 lg:order-1 lg:col-span-7 flex flex-col items-center justify-center">
             <div
               ref={screenSlotRef}
-              className="relative w-full max-w-[440px] aspect-[4/3] sm:aspect-video lg:max-w-[740px] lg:aspect-video"
+              className="relative w-full max-w-[440px] sm:max-w-[600px] md:max-w-[720px] lg:max-w-[760px] aspect-[4/3] md:aspect-[16/10] lg:aspect-video"
             >
               <div
                 ref={slotShadowRef}
@@ -1139,18 +1367,38 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
                 </div>
               )}
             </div>
+
+            {/* Mobile & iPad Resting Editorial Caption Thread (dissolves cleanly on zoom) */}
+            <div
+              ref={tabletMetaBottomRef}
+              aria-hidden="true"
+              className="flex lg:hidden items-center justify-between w-full max-w-[440px] sm:max-w-[600px] md:max-w-[720px] mt-4 pt-2.5 border-t border-[#4A342E]/12 font-mono text-[10px] md:text-[11px] tracking-[0.2em] uppercase text-[#876960] select-none pointer-events-none"
+            >
+              <span>PUDDING KITTEN · 60FPS ONE-TAKE</span>
+              <span className="text-[#D86573]">SCROLL TO DIVE ↓</span>
+            </div>
           </div>
 
-          {/* Gravity-Dispersed Editorial Words on Cream Backdrop (above video on mobile/tablet, right column on desktop) */}
+          {/* Gravity-Dispersed Editorial Words on Cream Backdrop (above video on mobile/iPad, right column on desktop) */}
           <div
             ref={editorialRef}
             data-testid="odyssey-gravity-words"
-            className="flex relative z-10 order-1 lg:order-2 lg:col-span-5 w-full max-w-[440px] lg:max-w-none mx-auto lg:mx-0 flex-col items-start justify-center select-none pointer-events-none"
+            className="flex relative z-10 order-1 lg:order-2 lg:col-span-5 w-full max-w-[440px] sm:max-w-[600px] md:max-w-[720px] lg:max-w-none mx-auto lg:mx-0 flex-col items-start justify-center select-none pointer-events-none"
           >
+            {/* Mobile & iPad Editorial Kicker Eyebrow */}
+            <div
+              ref={tabletMetaTopRef}
+              aria-hidden="true"
+              className="flex lg:hidden items-center justify-between w-full mb-3 pb-2 border-b border-[#4A342E]/12 font-mono text-[10px] md:text-[11px] tracking-[0.22em] uppercase text-[#876960]"
+            >
+              <span>05 · SWEET ODYSSEY</span>
+              <span>3RD-PERSON MULTIVERSE</span>
+            </div>
+
             <h2
               data-design-text-token="display-xl"
               aria-label="DIVE INTO SWEET."
-              className="flex flex-col gap-1 sm:gap-1.5 font-headline uppercase leading-[0.90] tracking-[-0.035em] text-[clamp(2.55rem,11.5vw,4.15rem)] lg:text-[clamp(3.35rem,7.2vw,6.85rem)]"
+              className="flex flex-col gap-1 sm:gap-1.5 font-headline uppercase leading-[0.90] tracking-[-0.035em] text-[clamp(2.55rem,11.5vw,3.9rem)] sm:text-[clamp(3.6rem,9.2vw,4.9rem)] md:text-[clamp(4.4rem,9.5vw,5.8rem)] lg:text-[clamp(3.35rem,7.2vw,6.85rem)]"
             >
               {GRAVITY_WORDS.map((word) => (
                 <span
@@ -1209,20 +1457,17 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
                     isVideoReady ? 'opacity-0' : 'opacity-100'
                   }`}
                 />
-                {/* Desktop-only lazy all-I-frame rewind track (never loaded on mobile to save cellular bandwidth!) */}
-                {!isMobile && shouldLoadScrub && (
-                  <video
-                    ref={scrubVideoRef}
-                    data-testid="odyssey-scrub-video"
-                    src={ASTRONAUT_SCRUB_VIDEO_SRC}
-                    poster={ASTRONAUT_POSTER_SRC}
-                    preload="auto"
-                    playsInline
-                    muted
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                )}
-                {/* Primary top layer: in-memory Blob URL (zero Range/HTTP1.1 stalls) + faststart fallback */}
+                {/* Underlying 1080p 60fps time-reversed twin for 100% native zero-seek hardware rewind */}
+                <video
+                  ref={reverseVideoRef}
+                  data-testid="odyssey-reverse-video"
+                  src={reverseBlobSrc ?? undefined}
+                  preload="auto"
+                  playsInline
+                  muted
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                {/* Primary 1080p 60fps forward in-memory Blob layer (atomic 0ms opacity flip on native rewind) */}
                 <video
                   ref={cinemaVideoRef}
                   data-testid="odyssey-cinema-video"
@@ -1232,7 +1477,7 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
                   preload="auto"
                   playsInline
                   muted
-                  className="absolute inset-0 w-full h-full object-cover transition-opacity duration-150"
+                  className="absolute inset-0 w-full h-full object-cover"
                   style={{ opacity: 1 }}
                 />
               </div>
@@ -1312,16 +1557,6 @@ export const AstronautTabletPortalZone: React.FC<AstronautTabletPortalZoneProps>
               }}
             />
           </div>
-        )}
-
-        {/* Transparent tap target on mobile for opening full audio theater modal */}
-        {isMobile && !isReducedMotion && (
-          <button
-            type="button"
-            aria-label="轻点全屏有声观看焦糖布丁小猫短片"
-            onClick={handleOpenFullscreenSound}
-            className="absolute inset-x-[6vw] top-[18vh] bottom-[18vh] z-30 bg-transparent cursor-pointer focus-visible:outline-none"
-          />
         )}
       </div>
     </section>
