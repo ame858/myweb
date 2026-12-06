@@ -2,14 +2,15 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   KINETIC_REEL_SCENES,
   REEL_DURATION_SEC,
-  formatReelTimecode,
-  getKineticReelState,
-  getSceneStartTime,
 } from '../utils/kineticReelTimeline';
-import { drawKineticReelFrame } from '../utils/kineticReelCanvas';
+import {
+  drawKineticReelFrame,
+  getReelCanvasDimensions,
+} from '../utils/kineticReelCanvas';
 import { KineticReelAudioSynth } from '../utils/kineticReelAudio';
 
 export const KineticReelPlayer: React.FC = () => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<KineticReelAudioSynth | null>(null);
 
@@ -18,6 +19,9 @@ export const KineticReelPlayer: React.FC = () => {
   const [activeSceneIndex, setActiveSceneIndex] = useState(0);
   const [timecode, setTimecode] = useState('00:00.0');
   const [progressPct, setProgressPct] = useState(0);
+  const [isPortrait, setIsPortrait] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
 
   const isPlayingRef = useRef(isPlaying);
   const reelTimeRef = useRef(0);
@@ -29,6 +33,21 @@ export const KineticReelPlayer: React.FC = () => {
   }, [isPlaying]);
 
   useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const syncOrientation = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 10 && rect.height > 10) {
+        setIsPortrait(rect.height > rect.width * 1.05);
+      }
+    };
+    syncOrientation();
+    const ro = new ResizeObserver(syncOrientation);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
     const synth = new KineticReelAudioSynth();
     audioRef.current = synth;
     return () => {
@@ -37,10 +56,12 @@ export const KineticReelPlayer: React.FC = () => {
     };
   }, []);
 
+  const canvasDims = getReelCanvasDimensions(isPortrait);
+
   const renderAtTime = useCallback((tSec: number, triggerAudio: boolean) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
     const st = drawKineticReelFrame(ctx, canvas.width, canvas.height, tSec);
@@ -100,7 +121,7 @@ export const KineticReelPlayer: React.FC = () => {
     }
 
     return () => cancelAnimationFrame(rafId);
-  }, [renderAtTime]);
+  }, [renderAtTime, isPortrait]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -125,18 +146,6 @@ export const KineticReelPlayer: React.FC = () => {
     });
   };
 
-  const handleSelectScene = (sceneIndex: number) => {
-    // Jump to peak hold (1.38s into 2s scene) when paused so full headline + subtitle are settled
-    const targetSec = getSceneStartTime(sceneIndex) + (isPlayingRef.current ? 0.02 : 1.38);
-    reelTimeRef.current = targetSec;
-    const st = getKineticReelState(targetSec);
-    lastBeatKeyRef.current = '';
-    setActiveSceneIndex(st.sceneIndex);
-    setTimecode(formatReelTimecode(targetSec));
-    setProgressPct(st.loopProgress * 100);
-    renderAtTime(targetSec, false);
-  };
-
   const handleScrubClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
@@ -147,90 +156,76 @@ export const KineticReelPlayer: React.FC = () => {
   };
 
   return (
-    <div className="w-full flex flex-col bg-[#2A1814]">
-      <div className="relative w-full aspect-video max-h-[52vh] bg-[#2A1814] overflow-hidden flex items-center justify-center">
-        <canvas
-          ref={canvasRef}
-          width={1280}
-          height={720}
-          data-testid="kinetic-reel-modal-canvas"
-          data-scene-index={activeSceneIndex}
-          aria-label="MYUNAME 个人态度动态排版短片播放器"
-          className="w-full h-full object-contain block"
-        />
-      </div>
+    <div
+      ref={containerRef}
+      className="relative w-full h-full bg-[#2A1814] overflow-hidden select-none"
+    >
+      <canvas
+        ref={canvasRef}
+        width={canvasDims.width}
+        height={canvasDims.height}
+        onClick={handleTogglePlay}
+        data-testid="kinetic-reel-modal-canvas"
+        data-scene-index={activeSceneIndex}
+        aria-label="MYUNAME 个人态度动态排版短片播放器，轻点暂停或继续"
+        className="w-full h-full object-cover block cursor-pointer"
+      />
 
-      {/* Tactile Editorial Playback & Chapter Scrubber Bar */}
-      <div className="px-4 py-3 bg-[#FFF8F3] border-t-2 border-[#EED8CC] flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleTogglePlay}
-              aria-label={isPlaying ? '暂停态度快闪片' : '播放态度快闪片'}
-              className="px-3.5 py-1.5 rounded-lg bg-[#4A342E] text-[#FFF8F3] font-mono text-xs font-bold tracking-wider hover:bg-[#341F1A] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78]"
-            >
-              {isPlaying ? 'PAUSE ❚❚' : 'PLAY ▶'}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleToggleSound}
-              aria-label={soundEnabled ? '关闭节拍音效' : '开启节拍音效'}
-              aria-pressed={soundEnabled}
-              className={`px-3 py-1.5 rounded-lg border border-[#EED8CC] font-mono text-xs font-bold tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78] ${
-                soundEnabled
-                  ? 'bg-[#FFE8A3] text-[#4A342E]'
-                  : 'bg-[#FFFCF9] text-[#876960] hover:text-[#4A342E]'
-              }`}
-            >
-              {soundEnabled ? 'BEAT ON ♪' : 'BEAT OFF'}
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2 font-mono text-xs tabular-nums text-[#876960]">
-            <span>{KINETIC_REEL_SCENES[activeSceneIndex]?.label}</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-[#4A342E] font-bold">{timecode} / 00:12.0</span>
-          </div>
+      {/* Minimal Floating Glass HUD (Matches Full-Bleed Cinema Films, Zero Nested Box) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-5 z-20 px-[4vw] flex items-center justify-between gap-3">
+        <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 bg-[#140B09]/58 text-[#FFF8F3]/90 backdrop-blur-md font-mono text-[11px] tracking-[0.14em] uppercase tabular-nums">
+          <span className="text-[#FF95A2] font-bold">
+            {KINETIC_REEL_SCENES[activeSceneIndex]?.code}
+          </span>
+          <span>{KINETIC_REEL_SCENES[activeSceneIndex]?.label}</span>
+          <span aria-hidden="true" className="opacity-45">
+            ·
+          </span>
+          <span>{timecode} / 00:12.0</span>
         </div>
 
-        {/* Interactive Scrubber Track */}
-        <button
-          type="button"
-          onClick={handleScrubClick}
-          aria-label="拖动或点击跳转短片进度"
-          className="w-full h-2 rounded-full bg-[#EED8CC] overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78]"
-        >
+        <div className="pointer-events-auto ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            data-cursor-label={isPlaying ? 'PAUSE' : 'PLAY'}
+            onClick={handleTogglePlay}
+            aria-label={isPlaying ? '暂停态度快闪片' : '播放态度快闪片'}
+            className="font-mono text-[11px] font-bold tracking-[0.14em] uppercase px-3.5 py-1.5 bg-[#140B09]/58 text-[#FFF8F3] backdrop-blur-md hover:bg-[#140B09]/80 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {isPlaying ? 'PAUSE ❚❚' : 'PLAY ▶'}
+          </button>
+
+          <button
+            type="button"
+            data-cursor-label="AUDIO"
+            onClick={handleToggleSound}
+            aria-label={soundEnabled ? '关闭节拍音效' : '开启节拍音效'}
+            aria-pressed={soundEnabled}
+            className={`font-mono text-[11px] font-bold tracking-[0.14em] uppercase px-3.5 py-1.5 backdrop-blur-md transition-colors cursor-pointer whitespace-nowrap ${
+              soundEnabled
+                ? 'bg-[#FFE8A3]/90 text-[#2A1814] hover:bg-[#FFE8A3]'
+                : 'bg-[#140B09]/58 text-[#FFF8F3] hover:bg-[#140B09]/80'
+            }`}
+          >
+            {soundEnabled ? 'SOUND: ON ♪' : 'SOUND: OFF'}
+          </button>
+        </div>
+      </div>
+
+      {/* Edge-to-Edge Interactive Hairline Scrubber Thread along Bottom Edge */}
+      <button
+        type="button"
+        onClick={handleScrubClick}
+        aria-label="拖动或点击跳转 12 秒短片进度"
+        className="group absolute inset-x-0 bottom-0 z-30 h-3.5 flex items-end bg-transparent cursor-pointer focus-visible:outline-none"
+      >
+        <span className="relative block w-full h-[3px] group-hover:h-[5px] bg-[#FFF8F3]/20 transition-[height] duration-150 overflow-hidden">
           <span
-            className="block h-full bg-[#E46B78] transition-[width] duration-75"
+            className="block h-full bg-[#FF95A2] transition-[width] duration-75"
             style={{ width: `${progressPct.toFixed(1)}%` }}
           />
-        </button>
-
-        {/* 6 Clickable Chapter Beats */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5" role="group" aria-label="选择短片章节">
-          {KINETIC_REEL_SCENES.map((scene) => {
-            const active = scene.index === activeSceneIndex;
-            return (
-              <button
-                key={scene.id}
-                type="button"
-                onClick={() => handleSelectScene(scene.index)}
-                aria-label={`跳转到第 ${scene.code} 幕 ${scene.label}`}
-                aria-pressed={active}
-                className={`px-2 py-1.5 rounded-md font-mono text-[11px] font-bold tracking-wide transition-colors cursor-pointer whitespace-nowrap truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E46B78] ${
-                  active
-                    ? 'bg-[#4A342E] text-[#FFF8F3]'
-                    : 'bg-[#F6EAE2] text-[#7A5B52] hover:bg-[#EED8CC] hover:text-[#4A342E]'
-                }`}
-              >
-                {scene.code} · {scene.id.toUpperCase()}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+        </span>
+      </button>
     </div>
   );
 };

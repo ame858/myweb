@@ -22,8 +22,10 @@ import { AstronautTabletPortalZone } from './components/AstronautTabletPortalZon
 import { FooterCollectorZone } from './components/FooterCollectorZone';
 import { WorkDetailModal } from './components/WorkDetailModal';
 import { ContactModal } from './components/ContactModal';
+import { AtelierPreloader } from './components/AtelierPreloader';
 
 import { ASTRONAUT_VIDEO_SRC, getCachedKittenVideoSrc } from './utils/astronautOdyssey';
+import { isPortfolioMediaPreloaded, resolveMediaSrc } from './utils/mediaPreloader';
 
 const PREHEAT_STORAGE_KEY = 'myuname_vitrine_preheat_v1';
 
@@ -51,8 +53,8 @@ const KINETIC_REEL_WORK: WorkItem = {
 };
 
 const PUDDING_KITTEN_WORK: WorkItem = {
-  index: '00',
-  kicker: 'FEATURED ODYSSEY · 05',
+  index: '06',
+  kicker: 'FEATURED ODYSSEY · 06',
   discipline: 'Lusion 3D Multiverse / Film',
   title: 'PUDDING KITTEN ODYSSEY',
   subtitleCn: '15 秒焦糖布丁小猫一镜到底甜点多世界穿越',
@@ -74,6 +76,12 @@ const PUDDING_KITTEN_WORK: WorkItem = {
     '一段 15 秒全程第三人称一镜到底的甜点多世界翻滚穿越：焦糖布丁小猫从草莓马卡龙起跳冲破奶油云环，连续侧翻穿梭法式洞石与焦糖碎晶，踏浪北海道牛乳布丁与抹茶草莓丝绸，最后后空翻冲破金箔光幕，在暗黑暖金聚光灯下挥爪致意。',
 };
 
+const THEATER_WORKS: readonly WorkItem[] = [
+  KINETIC_REEL_WORK,
+  ...SELECTED_WORKS,
+  PUDDING_KITTEN_WORK,
+];
+
 export default function App() {
   const ribbonCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const silkCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -85,11 +93,18 @@ export default function App() {
   const [theaterOriginRect, setTheaterOriginRect] = useState<DOMRect | null>(null);
   const [theaterSlideDir, setTheaterSlideDir] = useState<'open' | 'next' | 'prev'>('open');
   const [isContactOpen, setIsContactOpen] = useState(false);
+  const [mediaReady, setMediaReady] = useState<boolean>(() => isPortfolioMediaPreloaded());
+
+  const handleMediaReady = useCallback(() => {
+    setMediaReady(true);
+  }, []);
 
   const handleOpenWork = useCallback((work: WorkItem, originRect?: DOMRect) => {
     setTheaterOriginRect(originRect ?? null);
     setTheaterSlideDir('open');
-    setSelectedWork(work);
+    setSelectedWork(
+      work.videoSrc ? { ...work, videoSrc: resolveMediaSrc(work.videoSrc) } : work
+    );
   }, []);
 
   const handleCloseWork = useCallback(() => {
@@ -134,23 +149,30 @@ export default function App() {
   const handleNavigateWork = useCallback(
     (direction: 'prev' | 'next') => {
       if (!selectedWork) return;
-      const idx = SELECTED_WORKS.findIndex((w) => w.index === selectedWork.index);
+      const idx = THEATER_WORKS.findIndex((w) => w.index === selectedWork.index);
       const nextIdx =
         idx === -1
           ? direction === 'next'
             ? 0
-            : SELECTED_WORKS.length - 1
+            : THEATER_WORKS.length - 1
           : direction === 'next'
-            ? (idx + 1) % SELECTED_WORKS.length
-            : (idx - 1 + SELECTED_WORKS.length) % SELECTED_WORKS.length;
+            ? (idx + 1) % THEATER_WORKS.length
+            : (idx - 1 + THEATER_WORKS.length) % THEATER_WORKS.length;
       setTheaterSlideDir(direction);
-      setSelectedWork(SELECTED_WORKS[nextIdx]);
+      const targetWork = THEATER_WORKS[nextIdx];
+      setSelectedWork(
+        targetWork.videoSrc
+          ? { ...targetWork, videoSrc: resolveMediaSrc(targetWork.videoSrc) }
+          : targetWork
+      );
     },
     [selectedWork]
   );
 
   return (
     <>
+      <AtelierPreloader onReady={handleMediaReady} />
+
       {/* 3.5% Opacity SVG Paper Grain Noise Overlay */}
       <svg className="fixed inset-0 w-full h-full pointer-events-none z-0 opacity-[0.035]" aria-hidden="true">
         <filter id="neo-paper-noise">
@@ -224,9 +246,11 @@ export default function App() {
           onSelectWork={handleOpenWork}
           preheatMap={preheatMap}
           onNudgeOven={handleNudgeOven}
+          mediaReady={mediaReady}
         />
 
         <AstronautTabletPortalZone
+          mediaReady={mediaReady}
           onOpenOdysseyModal={(rect) =>
             handleOpenWork(
               { ...PUDDING_KITTEN_WORK, videoSrc: getCachedKittenVideoSrc() },
@@ -247,7 +271,7 @@ export default function App() {
         work={selectedWork}
         originRect={theaterOriginRect}
         slideDirection={theaterSlideDir}
-        totalCount={SELECTED_WORKS.length}
+        totalCount={THEATER_WORKS.length - 1}
         onClose={handleCloseWork}
         onNavigate={handleNavigateWork}
         preheatState={selectedWork ? preheatMap[selectedWork.index] : undefined}

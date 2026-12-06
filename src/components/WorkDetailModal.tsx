@@ -355,10 +355,8 @@ export const WorkDetailModal: React.FC<WorkDetailModalProps> = ({
               </button>
             </div>
           ) : work.kind === 'kinetic-reel' ? (
-            <div className="w-full h-full flex items-center justify-center bg-[#180E0C] px-[4vw] pt-14 pb-4">
-              <div className="w-full max-w-[1160px]">
-                <KineticReelPlayer />
-              </div>
+            <div className="relative w-full h-full">
+              <KineticReelPlayer />
             </div>
           ) : work.kind === 'vitrine-toy' && work.toyKind ? (
             <div className="w-full h-full">
