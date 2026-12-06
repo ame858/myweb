@@ -546,7 +546,8 @@ export function computeTargetForwardPlaybackRate(
 export function shouldGateDownwardScroll(
   progress01: number,
   videoTimeSec: number,
-  videoReady: boolean
+  videoReady: boolean,
+  releaseTimeSec: number = SLOW_CINEMA_CONFIG.gateReleaseTimeSec
 ): boolean {
   if (!videoReady) return false;
   const p = clamp01(progress01);
@@ -554,7 +555,7 @@ export function shouldGateDownwardScroll(
   return (
     p >= SLOW_CINEMA_CONFIG.gateStartProgress &&
     p <= SLOW_CINEMA_CONFIG.gateEndProgress &&
-    t < SLOW_CINEMA_CONFIG.gateReleaseTimeSec
+    t < releaseTimeSec
   );
 }
 

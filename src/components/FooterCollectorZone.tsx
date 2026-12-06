@@ -51,7 +51,6 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
   const veilRef = useRef<HTMLDivElement | null>(null);
   const coneRef = useRef<HTMLDivElement | null>(null);
   const cursorSpotRef = useRef<HTMLDivElement | null>(null);
-  const fixtureRef = useRef<HTMLDivElement | null>(null);
   const pedestalRef = useRef<HTMLDivElement | null>(null);
   const heroSpotlightTextRef = useRef<HTMLSpanElement | null>(null);
   const emailLinkRef = useRef<HTMLAnchorElement | null>(null);
@@ -60,6 +59,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
   const beamXRef = useRef<number>(0.285);
   const spotTargetRef = useRef<NightSpotlightState>({ ...RESTING_SPOTLIGHT });
   const spotCurrentRef = useRef<NightSpotlightState>({ ...RESTING_SPOTLIGHT });
+  const footerLocalSpotRef = useRef<NightSpotlightState>({ x01: 0.5, y01: 0.35 });
   const blackoutRef = useRef<number>(0);
   const coneBlackoutRef = useRef<number>(0);
   const isAfterHoursRef = useRef<boolean>(true);
@@ -179,29 +179,55 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
 
       const coneOpacity = computeSpotlightConeOpacity(nextConeBlackout);
 
-      // 3. Apply smooth blackout veil + volumetric stage spotlights to the fixed viewport backdrop
+      // 3. Apply smooth blackout veil to fixed backdrop + anchor volumetric spotlights directly inside #zone-footer (ZERO z-index or viewport clipping!)
       if (veilEl) {
         veilEl.style.opacity = nextBlackout.toFixed(4);
         veilEl.style.visibility = nextBlackout > 0.002 ? 'visible' : 'hidden';
-        veilEl.style.setProperty('--spot-x', `${(nextSpot.x01 * 100).toFixed(2)}%`);
-        veilEl.style.setProperty('--spot-y', `${(nextSpot.y01 * 100).toFixed(2)}%`);
-        veilEl.style.setProperty('--beam-x', `${(beamAnchor.beamX01 * 100).toFixed(2)}%`);
-        veilEl.style.setProperty('--beam-floor-y', `${(beamAnchor.floorY01 * 100).toFixed(2)}%`);
-        veilEl.style.setProperty('--editorial-x', `${(beamAnchor.editorialX01 * 100).toFixed(2)}%`);
       }
 
       const zone4Exit = computeZone4ExitTransition(nextBlackout);
       const beamBreathe = 0.94 + Math.sin(now * 0.0017) * 0.06;
 
+      if (footerEl) {
+        const fRect = footerEl.getBoundingClientRect();
+        const fw = Math.max(320, fRect.width || vw);
+        const fh = Math.max(320, fRect.height || vh);
+        const localBeamX01 = anchorRect
+          ? Math.max(0.1, Math.min(0.9, (anchorRect.left + anchorRect.width * 0.5 - fRect.left) / fw))
+          : beamAnchor.beamX01;
+        const localFloorY01 = anchorRect
+          ? Math.max(0.2, Math.min(0.92, (anchorRect.top + 8 - fRect.top) / fh))
+          : beamAnchor.floorY01;
+        const isStacked = Math.abs(localBeamX01 - 0.5) < 0.09;
+        const localEditorialX01 = isStacked ? 0.5 : 0.74;
+        const localEditorialY01 = isStacked ? Math.min(0.84, localFloorY01 + 0.34) : 0.56;
+
+        footerEl.style.setProperty('--footer-beam-x', `${(localBeamX01 * 100).toFixed(2)}%`);
+        footerEl.style.setProperty('--footer-floor-y', `${(localFloorY01 * 100).toFixed(2)}%`);
+        footerEl.style.setProperty(
+          '--footer-halo-y',
+          `${(Math.max(0.12, localFloorY01 - (isStacked ? 0.16 : 0.24)) * 100).toFixed(2)}%`
+        );
+        footerEl.style.setProperty('--footer-editorial-x', `${(localEditorialX01 * 100).toFixed(2)}%`);
+        footerEl.style.setProperty('--footer-editorial-y', `${(localEditorialY01 * 100).toFixed(2)}%`);
+
+        // Keep desktop mouse follow-spot in footer-local coordinates
+        const targetLocalSpotX = pointerInsideRef.current
+          ? Math.max(0.05, Math.min(0.95, (nextSpot.x01 * vw - fRect.left) / fw))
+          : localBeamX01;
+        const targetLocalSpotY = pointerInsideRef.current
+          ? Math.max(0.05, Math.min(0.95, (nextSpot.y01 * vh - fRect.top) / fh))
+          : Math.max(0.15, localFloorY01 - 0.2);
+        footerLocalSpotRef.current = { x01: targetLocalSpotX, y01: targetLocalSpotY };
+        footerEl.style.setProperty('--footer-spot-x', `${(targetLocalSpotX * 100).toFixed(2)}%`);
+        footerEl.style.setProperty('--footer-spot-y', `${(targetLocalSpotY * 100).toFixed(2)}%`);
+      }
+
       if (coneRef.current) {
         coneRef.current.style.opacity = (coneOpacity * beamBreathe).toFixed(4);
-        coneRef.current.style.transform = `scaleY(${zone4Exit.spotlightGrowScaleY})`;
       }
       if (cursorSpotRef.current) {
-        cursorSpotRef.current.style.opacity = coneOpacity.toFixed(4);
-      }
-      if (fixtureRef.current) {
-        fixtureRef.current.style.opacity = (coneOpacity * beamBreathe).toFixed(4);
+        cursorSpotRef.current.style.opacity = (pointerInsideRef.current ? coneOpacity : 0).toFixed(4);
       }
 
       // Live element-local spotlight specular coordinates for SWEET. metallic text & email hairline
@@ -287,6 +313,7 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
   }, []);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
     pointerInsideRef.current = true;
@@ -308,94 +335,21 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
 
   return (
     <>
-      {/* Full-Viewport Seamless Scroll-Driven Blackout + Volumetric Overhead Stage Spotlight Veil */}
+      {/* Full-Viewport Seamless Scroll-Driven Dark Backdrop Veil (ZERO horizontal seam from Zone 5 -> Footer) */}
       <div
         id="footer-blackout-veil"
         ref={veilRef}
         aria-hidden="true"
         className="fixed inset-0 pointer-events-none z-[5] overflow-hidden"
-        style={
-          {
-            opacity: 0,
-            visibility: 'hidden',
-            '--spot-x': `${RESTING_SPOTLIGHT.x01 * 100}%`,
-            '--spot-y': `${RESTING_SPOTLIGHT.y01 * 100}%`,
-            '--beam-x': '28.5%',
-            '--beam-floor-y': '81%',
-            '--editorial-x': '74%',
-            background:
-              'radial-gradient(ellipse 125% 98% at 50% 48%, #100908 0%, #070505 62%, #020202 100%)',
-          } as React.CSSProperties
-        }
-      >
-        {/* Overhead Volumetric Gallery Spotlight Beam descending from ceiling onto 3D MYUNAME Pedestal (zero CSS blur for 60fps mobile GPU) */}
-        <div
-          ref={coneRef}
-          className="absolute inset-0 will-change-[opacity,transform]"
-          style={{ opacity: 0, transformOrigin: '50% 0%' }}
-        >
-          {/* Wide feathered atmospheric volumetric cone using pure multi-stop conic gradient + vertical fade mask */}
-          <div
-            className="absolute top-0 -translate-x-1/2 w-[min(150vw,1120px)] h-[108vh]"
-            style={{
-              left: 'var(--beam-x, 28.5%)',
-              background:
-                'conic-gradient(from 0deg at 50% 0%, transparent 142deg, rgba(255, 214, 174, 0.05) 153deg, rgba(255, 228, 194, 0.16) 166deg, rgba(255, 238, 210, 0.28) 180deg, rgba(255, 228, 194, 0.16) 194deg, rgba(255, 214, 174, 0.05) 207deg, transparent 218deg)',
-              maskImage:
-                'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 36%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0) 100%)',
-              WebkitMaskImage:
-                'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.68) 36%, rgba(0,0,0,0.22) 72%, rgba(0,0,0,0) 100%)',
-            }}
-          />
+        style={{
+          opacity: 0,
+          visibility: 'hidden',
+          background:
+            'radial-gradient(ellipse 125% 98% at 50% 48%, #100908 0%, #070505 62%, #020202 100%)',
+        }}
+      />
 
-          {/* Tight soft inner core beam for warm museum theater depth */}
-          <div
-            className="absolute top-0 -translate-x-1/2 w-[min(95vw,680px)] h-[98vh]"
-            style={{
-              left: 'var(--beam-x, 28.5%)',
-              background:
-                'conic-gradient(from 0deg at 50% 0%, transparent 161deg, rgba(255, 236, 212, 0.11) 170deg, rgba(255, 248, 230, 0.30) 180deg, rgba(255, 236, 212, 0.11) 190deg, transparent 199deg)',
-              maskImage:
-                'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.52) 44%, rgba(0,0,0,0.10) 80%, rgba(0,0,0,0) 100%)',
-              WebkitMaskImage:
-                'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.52) 44%, rgba(0,0,0,0.10) 80%, rgba(0,0,0,0) 100%)',
-            }}
-          />
-
-          {/* Warm illuminated floor pool glow beneath the biscuit plinth + subtle right editorial bounce light */}
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(ellipse 32% 20% at var(--beam-x, 28.5%) var(--beam-floor-y, 81%), rgba(255, 202, 158, 0.28) 0%, rgba(255, 168, 128, 0.09) 48%, transparent 78%), radial-gradient(ellipse 38% 50% at var(--editorial-x, 74%) 56%, rgba(255, 166, 152, 0.09) 0%, transparent 74%)',
-            }}
-          />
-
-          {/* Subtle warm ceiling lamp aperture gleam */}
-          <div
-            className="absolute top-0 -translate-x-1/2 w-56 h-[3px]"
-            style={{
-              left: 'var(--beam-x, 28.5%)',
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(255, 238, 210, 0.92) 50%, transparent 100%)',
-              boxShadow: '0 0 36px 10px rgba(255, 218, 174, 0.42)',
-            }}
-          />
-        </div>
-
-        {/* Interactive Cursor Follow-Spotlight sweeping smoothly across the dark gallery */}
-        <div
-          ref={cursorSpotRef}
-          className="absolute inset-0"
-          style={{
-            opacity: 0,
-            background:
-              'radial-gradient(620px circle at var(--spot-x) var(--spot-y), rgba(255, 224, 188, 0.17) 0%, rgba(228, 107, 120, 0.065) 38%, transparent 72%)',
-          }}
-        />
-      </div>
-
-      {/* Completely Transparent Footer Section — Zero Hard Horizontal Border/Seam */}
+      {/* Completely Transparent Footer Section on z-[19] (floats cleanly above Zone 5 z-[18] — spotlight NEVER clipped!) */}
       <footer
         id="zone-footer"
         ref={footerRef}
@@ -404,30 +358,108 @@ export const FooterCollectorZone: React.FC<FooterCollectorZoneProps> = ({
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         aria-label="尾屏：渐变暗场聚光灯谢幕与极简联系区"
-        className={`relative z-10 w-full bg-transparent overflow-x-clip transition-colors duration-500 ${
+        className={`relative z-[19] w-full bg-transparent overflow-hidden transition-colors duration-500 ${
           isAfterHours ? 'text-[#FFF6F0]' : 'text-[#4A342E]'
         }`}
+        style={
+          {
+            '--footer-beam-x': isMobileViewport ? '50%' : '28.5%',
+            '--footer-floor-y': isMobileViewport ? '42%' : '76%',
+            '--footer-halo-y': isMobileViewport ? '26%' : '52%',
+            '--footer-editorial-x': isMobileViewport ? '50%' : '74%',
+            '--footer-editorial-y': isMobileViewport ? '76%' : '56%',
+            '--footer-spot-x': isMobileViewport ? '50%' : '28.5%',
+            '--footer-spot-y': isMobileViewport ? '26%' : '44%',
+          } as React.CSSProperties
+        }
       >
-        <div className="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-28 pb-20 md:pt-36 md:pb-28 min-h-[92vh] flex items-center">
+        {/* Full-Bleed Footer-Local Volumetric Museum Spotlight Rig (100% inset-0, 4-edge feathered, zero clipping on any screen!) */}
+        <div
+          ref={coneRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 will-change-[opacity]"
+          style={{
+            opacity: 0,
+            maskImage:
+              'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.5) 5%, #000 14%, #000 90%, transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.5) 5%, #000 14%, #000 90%, transparent 100%)',
+          }}
+        >
+          {/* 1. Soft Overhead Volumetric Beam Cone — 2D radial-feathered on all four edges (top/left/right/bottom) so ZERO seam ever shows */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: isMobileViewport
+                ? 'conic-gradient(from 0deg at var(--footer-beam-x, 50%) -8%, transparent 152deg, rgba(255, 214, 174, 0.04) 160deg, rgba(255, 228, 194, 0.14) 170deg, rgba(255, 242, 218, 0.24) 180deg, rgba(255, 228, 194, 0.14) 190deg, rgba(255, 214, 174, 0.04) 200deg, transparent 208deg)'
+                : 'conic-gradient(from 0deg at var(--footer-beam-x, 28.5%) -8%, transparent 146deg, rgba(255, 214, 174, 0.05) 156deg, rgba(255, 228, 194, 0.16) 168deg, rgba(255, 242, 218, 0.28) 180deg, rgba(255, 228, 194, 0.16) 192deg, rgba(255, 214, 174, 0.05) 204deg, transparent 214deg)',
+              maskImage: isMobileViewport
+                ? 'radial-gradient(ellipse 90% 52% at var(--footer-beam-x, 50%) 18%, #000 0%, rgba(0,0,0,0.85) 38%, rgba(0,0,0,0.28) 70%, transparent 96%)'
+                : 'radial-gradient(ellipse 64% 86% at var(--footer-beam-x, 28.5%) 16%, #000 0%, rgba(0,0,0,0.84) 40%, rgba(0,0,0,0.24) 74%, transparent 98%)',
+              WebkitMaskImage: isMobileViewport
+                ? 'radial-gradient(ellipse 90% 52% at var(--footer-beam-x, 50%) 18%, #000 0%, rgba(0,0,0,0.85) 38%, rgba(0,0,0,0.28) 70%, transparent 96%)'
+                : 'radial-gradient(ellipse 64% 86% at var(--footer-beam-x, 28.5%) 16%, #000 0%, rgba(0,0,0,0.84) 40%, rgba(0,0,0,0.24) 74%, transparent 98%)',
+            }}
+          />
+
+          {/* 2. Inner Golden Core Beam for warm Parisian theatre depth */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: isMobileViewport
+                ? 'conic-gradient(from 0deg at var(--footer-beam-x, 50%) -8%, transparent 166deg, rgba(255, 238, 214, 0.12) 174deg, rgba(255, 250, 236, 0.26) 180deg, rgba(255, 238, 214, 0.12) 186deg, transparent 194deg)'
+                : 'conic-gradient(from 0deg at var(--footer-beam-x, 28.5%) -8%, transparent 162deg, rgba(255, 238, 214, 0.12) 171deg, rgba(255, 250, 236, 0.28) 180deg, rgba(255, 238, 214, 0.12) 189deg, transparent 198deg)',
+              maskImage: isMobileViewport
+                ? 'radial-gradient(ellipse 68% 42% at var(--footer-beam-x, 50%) 16%, #000 0%, rgba(0,0,0,0.72) 44%, transparent 94%)'
+                : 'radial-gradient(ellipse 44% 78% at var(--footer-beam-x, 28.5%) 14%, #000 0%, rgba(0,0,0,0.68) 46%, transparent 96%)',
+              WebkitMaskImage: isMobileViewport
+                ? 'radial-gradient(ellipse 68% 42% at var(--footer-beam-x, 50%) 16%, #000 0%, rgba(0,0,0,0.72) 44%, transparent 94%)'
+                : 'radial-gradient(ellipse 44% 78% at var(--footer-beam-x, 28.5%) 14%, #000 0%, rgba(0,0,0,0.68) 46%, transparent 96%)',
+            }}
+          />
+
+          {/* 3. Seamless Atmospheric Stage Halo behind 3D MYUNAME + Floor Specular Pool + Rose-Gold Editorial Bounce */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: isMobileViewport
+                ? 'radial-gradient(ellipse 78% 28% at var(--footer-beam-x, 50%) var(--footer-halo-y, 26%), rgba(255, 224, 184, 0.20) 0%, rgba(255, 190, 148, 0.08) 46%, transparent 82%), radial-gradient(ellipse 68% 11% at var(--footer-beam-x, 50%) var(--footer-floor-y, 42%), rgba(255, 224, 180, 0.30) 0%, rgba(255, 178, 142, 0.10) 50%, transparent 82%), radial-gradient(ellipse 84% 26% at var(--footer-editorial-x, 50%) var(--footer-editorial-y, 76%), rgba(255, 166, 156, 0.09) 0%, transparent 76%)'
+                : 'radial-gradient(ellipse 36% 42% at var(--footer-beam-x, 28.5%) var(--footer-halo-y, 52%), rgba(255, 222, 182, 0.18) 0%, rgba(255, 186, 146, 0.07) 48%, transparent 80%), radial-gradient(ellipse 34% 18% at var(--footer-beam-x, 28.5%) var(--footer-floor-y, 76%), rgba(255, 208, 164, 0.28) 0%, rgba(255, 168, 128, 0.09) 48%, transparent 78%), radial-gradient(ellipse 38% 50% at var(--footer-editorial-x, 74%) var(--footer-editorial-y, 56%), rgba(255, 166, 152, 0.09) 0%, transparent 74%)',
+            }}
+          />
+
+          {/* 4. Soft Feathered Upper Lamp Canopy Bloom (fades to 0 at top edge — zero horizontal cut line!) */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: isMobileViewport
+                ? 'radial-gradient(ellipse 46% 12% at var(--footer-beam-x, 50%) 8%, rgba(255, 244, 220, 0.34) 0%, rgba(255, 218, 174, 0.12) 48%, transparent 82%)'
+                : 'radial-gradient(ellipse 24% 16% at var(--footer-beam-x, 28.5%) 6%, rgba(255, 244, 220, 0.38) 0%, rgba(255, 218, 174, 0.14) 46%, transparent 82%)',
+            }}
+          />
+        </div>
+
+        {/* Desktop-only Interactive Mouse Follow-Spotlight (never freezes on mobile touch) */}
+        <div
+          ref={cursorSpotRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            opacity: 0,
+            background:
+              'radial-gradient(560px circle at var(--footer-spot-x, 28.5%) var(--footer-spot-y, 44%), rgba(255, 224, 188, 0.16) 0%, rgba(228, 107, 120, 0.06) 38%, transparent 72%)',
+          }}
+        />
+
+        <div className="relative z-10 max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-32 pb-20 md:pt-36 md:pb-28 min-h-[92vh] flex items-center">
           <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-end">
             {/* LEFT HALF: Nocturnal Gallery Spotlight Stage & Illuminated Biscuit Pedestal */}
             <div className="lg:col-span-6 flex flex-col items-center justify-end">
               <div
                 id="collector-bin"
                 ref={binRef}
-                className="relative w-full min-h-[300px] sm:min-h-[340px] md:min-h-[450px] flex flex-col items-center justify-end pb-3 overflow-visible"
+                className="relative w-full min-h-[290px] sm:min-h-[340px] md:min-h-[450px] flex flex-col items-center justify-end pb-3 overflow-visible"
               >
-                {/* Localized warm stage haze directly around the 3D letters */}
-                <div
-                  ref={fixtureRef}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -inset-x-10 -top-24 bottom-0"
-                  style={{
-                    opacity: 0,
-                    background:
-                      'radial-gradient(ellipse 68% 62% at 50% 62%, rgba(255, 214, 174, 0.15) 0%, rgba(255, 184, 146, 0.05) 48%, transparent 76%)',
-                  }}
-                />
 
                 {/* Reduced-motion accessible pyramid stack fallback */}
                 <div className="hidden motion-reduce:flex relative z-10 flex-col items-center gap-1 mb-3">

@@ -148,7 +148,12 @@ export function useLusionEngine({
     });
 
     const handleScrollLock = (e: Event) => {
-      const locked = Boolean((e as CustomEvent<{ locked?: boolean }>).detail?.locked);
+      const detail = (e as CustomEvent<{ locked?: boolean; resetTop?: boolean }>).detail;
+      const locked = Boolean(detail?.locked);
+      if (detail?.resetTop) {
+        window.scrollTo(0, 0);
+        lenis.scrollTo(0, { immediate: true, force: true });
+      }
       if (locked) {
         lenis.stop();
       } else {

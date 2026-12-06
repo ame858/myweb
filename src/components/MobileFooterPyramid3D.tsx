@@ -76,7 +76,7 @@ export const MobileFooterPyramid3D: React.FC<MobileFooterPyramid3DProps> = ({ us
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.22;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
 
@@ -89,14 +89,17 @@ export const MobileFooterPyramid3D: React.FC<MobileFooterPyramid3DProps> = ({ us
     const FOV = 34;
     const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 3000);
 
-    let stageW = Math.max(220, container.clientWidth || 340);
-    let stageH = Math.max(180, container.clientHeight || 255);
-    let letterScale = Math.min(stageW / 4.75, stageH / 3.95, 68);
+    let stageW = Math.max(260, container.clientWidth || 390);
+    let stageH = Math.max(300, container.clientHeight || 385);
+    const REST_HEIGHT_BUDGET = 255;
+    const computeLetterScale = (w: number) =>
+      Math.min((Math.min(w, 376) - 24) / 4.85, REST_HEIGHT_BUDGET / 3.95, 64);
+    let letterScale = computeLetterScale(stageW);
 
     const syncStageSize = () => {
-      stageW = Math.max(220, container.clientWidth || 340);
-      stageH = Math.max(180, container.clientHeight || 255);
-      letterScale = Math.min(stageW / 4.75, stageH / 3.95, 68);
+      stageW = Math.max(260, container.clientWidth || 390);
+      stageH = Math.max(300, container.clientHeight || 385);
+      letterScale = computeLetterScale(stageW);
       camera.aspect = stageW / stageH;
       const dist = stageH / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
       camera.position.set(0, 0, dist);
@@ -108,25 +111,25 @@ export const MobileFooterPyramid3D: React.FC<MobileFooterPyramid3DProps> = ({ us
     };
     syncStageSize();
 
-    // Nocturnal Gallery Spotlight Lighting (matches desktop After-Hours palette)
-    const hemiLight = new THREE.HemisphereLight(0xfff7f2, 0xe8b4a8, 0.34);
+    // Luminous Nocturnal Gallery Spotlight Lighting (warm couture highlights on mobile OLED)
+    const hemiLight = new THREE.HemisphereLight(0xfff8f0, 0xdba092, 0.56);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff6ec, 0.72);
-    keyLight.position.set(160, 260, 320);
+    const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.18);
+    keyLight.position.set(160, 280, 340);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xffe0eb, 0.36);
-    fillLight.position.set(-220, 120, 260);
+    const fillLight = new THREE.DirectionalLight(0xffe2ec, 0.58);
+    fillLight.position.set(-220, 140, 280);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xffd2a6, 2.55);
-    rimLight.position.set(-140, -180, -240);
+    const rimLight = new THREE.DirectionalLight(0xffd6a8, 2.85);
+    rimLight.position.set(-140, -160, -220);
     scene.add(rimLight);
 
-    const gallerySpot = new THREE.SpotLight(0xffe2be, 3.9, 1400, Math.PI / 3.4, 0.72, 0);
-    gallerySpot.position.set(0, stageH * 0.95, 280);
-    gallerySpot.target.position.set(0, -stageH * 0.12, 0);
+    const gallerySpot = new THREE.SpotLight(0xffe8c6, 4.9, 1500, Math.PI / 3.1, 0.78, 0);
+    gallerySpot.position.set(0, stageH * 1.05, 310);
+    gallerySpot.target.position.set(0, -stageH * 0.1, 0);
     scene.add(gallerySpot);
     scene.add(gallerySpot.target);
     gallerySpot.target.updateMatrixWorld();
@@ -234,12 +237,13 @@ export const MobileFooterPyramid3D: React.FC<MobileFooterPyramid3DProps> = ({ us
           lastHandledHop = hopSignalRef.current;
           nodes.forEach((n) => {
             n.settled = false;
-            n.vy = 115 + n.pose.tier * 18 + (n.index % 3) * 16;
-            n.vSpinY = (n.index % 2 === 0 ? 1 : -1) * (3.2 + (n.index % 3) * 0.6);
+            // Joyful upward bounce with soft velocity cap so rapid multi-taps stay comfortably inside safe headroom
+            n.vy = Math.min(185, Math.max(n.vy * 0.35, 0) + 112 + n.pose.tier * 14 + (n.index % 3) * 12);
+            n.vSpinY = (n.index % 2 === 0 ? 1 : -1) * (2.9 + (n.index % 3) * 0.5);
           });
         }
 
-        const baseFloorY = -stageH * 0.5 + 3;
+        const baseFloorY = -stageH * 0.5 + 4;
 
         for (let i = 0; i < nodes.length; i++) {
           const n = nodes[i];
@@ -250,6 +254,15 @@ export const MobileFooterPyramid3D: React.FC<MobileFooterPyramid3DProps> = ({ us
           if (!n.settled || n.yOffset > 0.05 || Math.abs(n.vy) > 0.5) {
             n.vy = Math.max(-220, n.vy - 580 * dt);
             n.yOffset += n.vy * dt;
+            // Elastic top soft-ceiling guarantees even top tier 'E' can NEVER touch or clip the canvas top edge
+            const maxSafeJumpY = Math.max(
+              44,
+              stageH - (n.pose.yUnits + 0.96) * letterScale - 18
+            );
+            if (n.yOffset > maxSafeJumpY) {
+              n.yOffset = maxSafeJumpY;
+              if (n.vy > 0) n.vy *= -0.18;
+            }
             if (n.yOffset <= 0) {
               n.yOffset = 0;
               if (!n.settled && Math.abs(n.vy) > 20) {
@@ -319,7 +332,6 @@ export const MobileFooterPyramid3D: React.FC<MobileFooterPyramid3DProps> = ({ us
 
   return (
     <div
-      ref={containerRef}
       role="button"
       tabIndex={0}
       aria-label="轻点让尾屏 3D MYUNAME 字母轻盈弹跳"
@@ -333,13 +345,20 @@ export const MobileFooterPyramid3D: React.FC<MobileFooterPyramid3DProps> = ({ us
         }
       }}
       data-testid="mobile-footer-pyramid-3d"
-      className="relative z-10 w-full max-w-[360px] h-[255px] -mb-[4px] cursor-pointer select-none motion-reduce:hidden focus-visible:outline-none"
+      className="relative z-10 w-full max-w-[360px] h-[255px] -mb-[4px] overflow-visible cursor-pointer select-none motion-reduce:hidden focus-visible:outline-none"
     >
-      <canvas
-        ref={canvasRef}
-        className="w-full h-full block pointer-events-none"
+      {/* Oversized invisible safe-zone canvas (+130px top headroom & full-viewport width) so tapped bouncing letters NEVER clip */}
+      <div
+        ref={containerRef}
         aria-hidden="true"
-      />
+        className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[min(100vw,480px)] h-[385px]"
+      >
+        <canvas
+          ref={canvasRef}
+          className="w-full h-full block pointer-events-none"
+          aria-hidden="true"
+        />
+      </div>
     </div>
   );
 };

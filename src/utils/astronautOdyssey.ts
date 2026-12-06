@@ -1,5 +1,99 @@
 export const ASTRONAUT_VIDEO_SRC =
-  '/assets/aistudio/Pudding_kitten_leaping_and_waving_d2e0f5e0_1080p_1b692499.mp4?v=hd4';
+  '/assets/aistudio/Pudding_kitten_leaping_and_waving_d2e0f5e0_1080p_1b692499.mp4?v=hd5';
+
+/** Silent (-an) 1080p 60fps forward stream (-g 20, 0 B-frames, CRF 24) for instant direction-flip & native playbackRate ramp */
+export const ASTRONAUT_SILENT_VIDEO_SRC =
+  '/assets/aistudio/pudding_kitten_odyssey_silent60.mp4?v=t60b';
+
+/** Silent (-an) 1080p 60fps time-reversed stream (-vf reverse, -g 20, 0 B-frames, CRF 24) for 100% native 60fps hardware rewind */
+export const ASTRONAUT_REVERSE_VIDEO_SRC =
+  '/assets/aistudio/pudding_kitten_odyssey_rev60.mp4?v=t60b';
+
+let cachedKittenBlobUrl: string | null = null;
+let kittenBlobPromise: Promise<string | null> | null = null;
+let cachedKittenReverseBlobUrl: string | null = null;
+let kittenReverseBlobPromise: Promise<string | null> | null = null;
+
+/** Returns the audio-enabled network URL for the fullscreen sound modal */
+export function getCachedKittenVideoSrc(): string {
+  return ASTRONAUT_VIDEO_SRC;
+}
+
+async function fetchVideoAsBlobUrl(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url, { mode: 'same-origin' });
+    if (!res.ok) return null;
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct && !ct.includes('video') && !ct.includes('octet-stream')) {
+      return null;
+    }
+    const blob = await res.blob();
+    if (!blob || blob.size < 100_000) return null;
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetch the silent 1080p 60fps short-GOP kitten film once into local browser RAM (Blob URL) so mobile
+ * slow-cruise (0.45x), fast-forward drag (up to 3.2x), and smooth rewind run with ZERO audio-clock stutter
+ * and ZERO HTTP/1.1 network stalls. Automatically falls back to ASTRONAUT_VIDEO_SRC if silent track is absent (e.g. local dev).
+ */
+export function preloadKittenVideoBlob(): Promise<string | null> {
+  if (cachedKittenBlobUrl) return Promise.resolve(cachedKittenBlobUrl);
+  if (kittenBlobPromise) return kittenBlobPromise;
+  if (
+    typeof window === 'undefined' ||
+    typeof fetch !== 'function' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function'
+  ) {
+    return Promise.resolve(null);
+  }
+  kittenBlobPromise = (async () => {
+    const silentBlob = await fetchVideoAsBlobUrl(ASTRONAUT_SILENT_VIDEO_SRC);
+    if (silentBlob) {
+      cachedKittenBlobUrl = silentBlob;
+      return silentBlob;
+    }
+    const mainBlob = await fetchVideoAsBlobUrl(ASTRONAUT_VIDEO_SRC);
+    if (mainBlob) {
+      cachedKittenBlobUrl = mainBlob;
+      return mainBlob;
+    }
+    kittenBlobPromise = null;
+    return null;
+  })();
+  return kittenBlobPromise;
+}
+
+/**
+ * Fetch the time-reversed 1080p 60fps stream into local RAM (Blob URL) right after the forward stream loads.
+ * Enables 100% native 60fps hardware video.play() during upward scroll rewind (zero per-frame seeking!).
+ */
+export function preloadKittenReverseVideoBlob(): Promise<string | null> {
+  if (cachedKittenReverseBlobUrl) return Promise.resolve(cachedKittenReverseBlobUrl);
+  if (kittenReverseBlobPromise) return kittenReverseBlobPromise;
+  if (
+    typeof window === 'undefined' ||
+    typeof fetch !== 'function' ||
+    typeof URL === 'undefined' ||
+    typeof URL.createObjectURL !== 'function'
+  ) {
+    return Promise.resolve(null);
+  }
+  kittenReverseBlobPromise = (async () => {
+    const revBlob = await fetchVideoAsBlobUrl(ASTRONAUT_REVERSE_VIDEO_SRC);
+    if (revBlob) {
+      cachedKittenReverseBlobUrl = revBlob;
+      return revBlob;
+    }
+    kittenReverseBlobPromise = null;
+    return null;
+  })();
+  return kittenReverseBlobPromise;
+}
 
 /** Scrub-optimized twin MP4 (RIFE 60fps, GOP=10, 0 B-frames, +faststart) for ultra-smooth forward/backward scroll seeking */
 export const ASTRONAUT_SCRUB_VIDEO_SRC =
